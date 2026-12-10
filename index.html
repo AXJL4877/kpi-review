@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>绩效考评在线打分</title>
+<meta name="claude:search" content="在线绩效考评表，管理者在左侧切换员工姓名，直接在表格里填写 Leader 评分，得分、加权总分和评分等级自动计算并保存。表格样式照原 Excel 考评表复刻，蓝色表头、灰色分节标题。另有本月汇总表，可导出 Excel。">
+<style>
+/*
+VOICE  办公表单，克制、清楚，像一张打印好的考评表
+IDEA   原 Excel 考评表原样搬上网页，人名像文件夹标签一样切换
+PICTURE 表格本身就是画面：白纸、#366092 标题条、#5B9BD5 表头
+COLOUR 深蓝 #366092 主色，#5B9BD5 辅色，Leader 填写格淡黄，超分/提醒用 #C00000
+TYPE   微软雅黑 / 苹方，表内 13px，与原表比例一致
+LAYOUT 顶栏（周期、视图、导出）+ 左侧人名列表 + 右侧考评表；窄屏人名变横向标签
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#14171c);--ink:light-dark(#1e2530,#e6e9ee);--mut:light-dark(#6b7480,#9aa3ad);--line:light-dark(#dde1e6,#2a3038);--side:light-dark(#fff,#1b1f26);--blue:#366092;--blue2:#5B9BD5;--red:#C00000;--fill:#fff9db}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{background:var(--blue);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(2vw,14px)}
+.top h1{font-size:18px;margin:0;font-weight:700;margin-inline-end:auto}
+.per{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.12);border-radius:8px}
+.per button{background:none;border:0;color:#fff;width:36px;height:40px;font-size:18px}
+.per input{background:none;border:0;color:#fff;font-size:15px;width:9.5em;height:40px;color-scheme:dark}
+.seg{display:flex;background:rgba(255,255,255,.12);border-radius:8px;padding:3px}
+.seg button{border:0;background:none;color:#fff;padding:7px 14px;border-radius:6px;min-height:36px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:700}
+.tb{border:1px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:8px;padding:8px 14px;min-height:40px}
+.tb:hover{background:rgba(255,255,255,.12)}
+.st{font-size:13px;opacity:.85;min-width:7em}
+.st.err{color:#ffd0d0;opacity:1}
+.note{background:#fff4e5;color:#7a4a00;padding:8px max(2vw,14px);font-size:13px}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 64px)}
+aside{background:var(--side);border-inline-end:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:8px}
+aside input{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
+.cnt{font-size:12px;color:var(--mut);padding:0 4px}
+.plist{display:flex;flex-direction:column;gap:2px;overflow:auto}
+.pi{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;text-align:start;border:0;background:none;border-radius:8px;padding:8px 10px;min-height:48px}
+.pi:hover{background:light-dark(#eef2f8,#232a33)}
+.pi[aria-current=true]{background:var(--blue);color:#fff}
+.pi b{font-weight:600}.pi small{grid-column:1;font-size:12px;opacity:.7}
+.pi .sc{grid-row:1/3;grid-column:2;text-align:end;font-variant-numeric:tabular-nums;font-size:13px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:5px;vertical-align:1px;background:#b8bec6}
+.dot.p{background:#e0a400}.dot.d{background:#2e9d5b}
+.add{border:1px dashed var(--line);background:none;border-radius:8px;min-height:44px;color:var(--mut)}
+.add:hover{color:var(--ink);border-color:var(--mut)}
+details.arch{font-size:13px;color:var(--mut);padding:4px}
+details.arch button{display:block;border:0;background:none;color:inherit;padding:6px 4px;text-align:start;width:100%}
+main{padding:18px max(2vw,14px) 60px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:980px;margin:0 auto 12px}
+.bar h2{margin:0;font-size:20px;margin-inline-end:auto}
+.bar .meta{font-size:12px;color:var(--mut);width:100%}
+.btn{border:1px solid var(--line);background:var(--side);border-radius:8px;padding:8px 14px;min-height:40px}
+.btn:hover{border-color:var(--blue2)}
+.scroll{overflow-x:auto}
+.paper{background:#fff;color:#333;width:max-content;min-width:900px;max-width:980px;margin:0 auto;box-shadow:0 1px 3px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.06);color-scheme:light}
+table.sh{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}
+.sh td{border:1px solid #000;padding:4px 6px;text-align:center;vertical-align:middle;white-space:pre-line;height:34px}
+.sh td.nb{border:0}
+.sh td.l{text-align:start}
+.sh .t1{background:#366092;color:#fff;font-size:21px;font-weight:700;height:48px;border:0}
+.sh .t2{background:#E7E6E6;font-weight:700;font-size:15px;height:34px;border:0}
+.sh .hd{background:#5B9BD5;color:#fff;font-weight:700}
+.sh .gap td{border:0;height:14px}
+.sh .calc{background:#f3f6fa;font-variant-numeric:tabular-nums}
+.sh .tot{font-weight:700}
+.sh td.in{padding:0;background:#fff}
+.sh td.lead{background:var(--fill)}
+.sh input,.sh textarea{width:100%;border:0;background:transparent;text-align:center;padding:6px;min-height:34px;font-size:13px;display:block;color:#222}
+.sh textarea{resize:none;text-align:start;field-sizing:content;line-height:1.45;min-height:44px}
+.sh input:focus,.sh textarea:focus{outline:2px solid var(--blue2);outline-offset:-2px;background:#fff}
+.sh input.bad{outline:2px solid var(--red);outline-offset:-2px;color:var(--red)}
+.sh input::placeholder,.sh textarea::placeholder{color:#b3b3b3}
+.sh .neg{display:flex;align-items:center;justify-content:center}.sh .neg span{color:var(--red);padding-inline-start:6px}
+.gr span{display:inline-block;margin-inline-end:14px;padding:1px 4px;border-radius:3px}
+.gr span.on{background:var(--blue);color:#fff;font-weight:700}
+.cc div{padding:1px 0}.cc div.on{color:var(--blue);font-weight:700}
+.legend{max-width:980px;margin:10px auto 0;font-size:12px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border:1px solid #ccc;vertical-align:-2px;margin-inline-end:4px}
+.empty{max-width:520px;margin:12vh auto;text-align:center;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:22px}
+.sum{max-width:1100px;margin:0 auto}
+.kp{display:flex;gap:28px;flex-wrap:wrap;margin:4px 0 16px}
+.kp div{font-size:13px;color:var(--mut)}.kp b{display:block;font-size:28px;color:var(--ink);font-variant-numeric:tabular-nums}
+table.st2{border-collapse:collapse;width:100%;background:var(--side);font-size:14px}
+.st2 th{background:var(--blue);color:#fff;font-weight:600;padding:9px 10px;text-align:center;white-space:nowrap}
+.st2 td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st2 td:nth-child(-n+2){text-align:start}
+.st2 tr.rw{cursor:pointer}.st2 tr.rw:hover td{background:light-dark(#eef2f8,#232a33)}
+.gb{display:inline-block;min-width:26px;text-align:center;border-radius:4px;padding:0 6px;background:var(--blue);color:#fff;font-weight:700}
+dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);background:var(--side);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,20,40,.45)}
+dialog h3{margin:0 0 14px;font-size:18px}
+dialog label{display:block;font-size:13px;color:var(--mut);margin-bottom:12px}
+dialog input{display:block;width:100%;height:44px;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
+.dr{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.dan{color:var(--red);margin-inline-end:auto}
+:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+@media(max-width:760px){
+.wrap{grid-template-columns:1fr}
+aside{border:0;border-bottom:1px solid var(--line);padding:10px}
+aside>input,.cnt,details.arch{display:none}
+.plist{flex-direction:row;overflow-x:auto;gap:6px}
+.pi{flex:none;grid-template-columns:auto;min-height:44px}.pi small,.pi .sc{display:none}
+aside{flex-direction:row}.add{flex:none;padding:0 14px}
+.top h1{width:100%}
+.sh .t1,.sh .t2{text-align:left;padding-inline-start:14px}
+.tb{padding:6px 10px;font-size:13px}.seg button{padding:6px 10px}
+.bar h2{width:100%;font-size:18px}
+}
+@media(max-width:600px){table.st2{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>绩效考评 · 在线打分</h1>
+  <div class="per"><button id="pp" aria-label="上个月">‹</button><input id="pm" type="month" aria-label="考评月份"><button id="pn" aria-label="下个月">›</button></div>
+  <div class="seg" role="group" aria-label="视图"><button id="vS" aria-pressed="true">打分表</button><button id="vT" aria-pressed="false">本月汇总</button></div>
+  <button class="tb" id="xOne">导出当前 Excel</button>
+  <button class="tb" id="xAll">导出本月全部</button>
+  <span class="st" id="st" aria-live="polite">连接中…</span>
+</header>
+<div class="note" id="loc" hidden>当前为本地模式：数据只保存在这台电脑的这个浏览器里，其他管理者看不到。</div>
+<div class="wrap">
+  <aside>
+    <input id="q" type="search" placeholder="搜索姓名" aria-label="搜索姓名">
+    <div class="cnt" id="cnt"></div>
+    <div class="plist" id="pl"></div>
+    <button class="add" id="addE">＋ 添加员工</button>
+    <details class="arch" id="arch" hidden><summary>已移出名单</summary><div id="archL"></div></details>
+  </aside>
+  <main id="main">
+    <div class="empty" id="ld"><h2>正在加载…</h2></div>
+  </main>
+</div>
+
+<dialog id="dlg"><form id="ef" method="dialog">
+  <h3 id="dt">添加员工</h3>
+  <label>员工姓名<input id="fN" required maxlength="20"></label>
+  <label>岗位名称<input id="fP" value="美术设计" maxlength="30"></label>
+  <label>入职时间<input id="fJ" type="date"></label>
+  <div class="dr"><button type="button" class="btn dan" id="fDel" hidden>移出名单</button><button type="button" class="btn" id="fC">取消</button><button class="btn pri" id="fOk">保存</button></div>
+</form></dialog>
+
+<script>
+{
+const CRIT=[
+ {dim:'作品质量\n(40分）',rows:[['设计稿还原度：严格按照需求稿、规范稿完成设计',20],['视觉呈现效果：画面美观、构图合理、色彩搭配协调，符合品牌调性与项目风格',20]]},
+ {dim:'专业能力\n（40分）',rows:[['专业能力：熟练掌握PS、AI、Figma等设计软件，快速准确理解业务需求，高效完成设计任务',15],['设计规范性：图层命名规范、分组清晰，源文件可直接用于开发，无需二次调整',15],['问题解决能力：设计过程中主动发现问题并提出解决方案，能独立解决常规设计难题',10]]},
+ {dim:'协作配合\n（20分）',rows:[['协作配合：及时响应业务需求，在约定时间内完成设计交付，无逾期情况',10],['沟通配合：积极配合阿康、技术等部门的工作，主动对接需求，配合调整优化',10]]}];
+const ROWS=CRIT.flatMap(g=>g.rows), MAX=ROWS.map(r=>r[1]);
+const DEPT=[['需求响应及时，无拖延、无遗漏',25],['配合项目调整修改，无负面情绪，积极配合优化',25],['设计方案符合项目需求，无明显偏差',25],['设计交付按时完成，保障项目节点',25]];
+const RULES=['1. 此表适用于美术设计绩效考核，以月度为考核周期。','2. 主体核心考核得分=员工自评（30%）+部门Leader评分（70%），总分100分。','3. 考核总得分：主体考核分数（90%）+其他部门满意度评分（10%）+考核加减得分（浮动）','4. 考核加减分项单独计算，本表最高分值为120 分。','5.时间要求：员工于月初2号前提交上月自评分数，部门leader和其他部门同事评分于5号前汇总分数提交至HR处，遇休息日、节假日则顺延。'];
+const PLUS_STD='1.对公司项目推动具有决定性意义；\n2.甲方提出项目表扬；\n3.项目效果卓越，引起广泛传播。', MINUS_STD='1.自身问题导致项目延期上线；\n2.甲方下单撤销；\n3.甲方向领导投诉二次及以上';
+const GRADES=[['A',90,'A．90分以上',1.0],['B',80,'B．80∽89分',0.8],['C',70,'C．70∽79分',0.7],['D',60,'D．60∽69分',0.6],['E',-1e9,'E．59分及以下',0.5]];
+const CONC=['综合得分在A等级，绩效系数1.0；','综合得分在B等级，绩效系数0.8；','综合得分在C等级，绩效系数0.7；','综合得分在D等级，绩效系数0.6；','综合得分在E等级，绩效系数0.5；','员工连续三个月综合得分低于D等级，公司有权与该员工解除其劳动合同，并且无需承担任何形式的经济补偿或赔偿责任。'];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>(v===null||v===undefined||v==='')?0:Number(v)||0;
+const fmt=v=>{const r=Math.round(v*100)/100;return String(r)};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const prevMonth=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const periodText=p=>{const [y,m]=p.split('-').map(Number);const last=new Date(y,m,0).getDate();return `${y}/${m}/1-${y}/${m}/${last}`};
+const blank=(empId,period)=>({empId,period,reviewDate:'',self:Array(7).fill(null),leader:Array(7).fill(null),note:Array(7).fill(''),deptName:'阿康部门',deptDim:'工作配合',dept:Array(4).fill(null),deptNote:Array(4).fill(''),plus:{desc:'',self:null,leader:null},minus:{desc:'',self:null,leader:null},totNote:['','','',''],updatedBy:'',updatedAt:0});
+const norm=(r,empId,period)=>{const b=blank(empId,period);if(!r)return b;const o={...b,...r};o.plus={...b.plus,...(r.plus||{})};o.minus={...b.minus,...(r.minus||{})};for(const k of['self','leader','note','dept','deptNote','totNote'])o[k]=b[k].map((v,i)=>(r[k]&&r[k][i]!==undefined)?r[k][i]:v);return o};
+
+function calc(r){
+  const f=ROWS.map((_,i)=>num(r.self[i])*0.3+num(r.leader[i])*0.7);
+  const sD=r.self.reduce((a,v)=>a+num(v),0), sE=r.leader.reduce((a,v)=>a+num(v),0), sF=f.reduce((a,v)=>a+v,0);
+  const dept=r.dept.reduce((a,v)=>a+num(v),0);
+  const gp=num(r.plus.self)*0.3+num(r.plus.leader)*0.7, gm=-(num(r.minus.self)*0.3+num(r.minus.leader)*0.7), adj=gp+gm;
+  const d38=sF*0.9,d39=dept*0.1,total=d38+d39+adj;
+  const t=Math.round(total*100)/100, g=GRADES.find(x=>t>=x[1]);
+  const filled=r.leader.filter(v=>v!==null&&v!=='').length;
+  return {f,sD,sE,sF,dept,gp,gm,adj,d38,d39,total,grade:g[0],coef:g[3],gi:GRADES.indexOf(g),state:filled===0?0:filled<7?1:2};
+}
+
+/* ---------- storage: shared db, or this browser only ---------- */
+let store=null, me='', users=null, dl=null, noDL=false;
+function localStore(){
+  const K='kpi-online-v1';let d;try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){d={}}
+  d.employees=d.employees||{};d.reviews=d.reviews||{};
+  const subs=new Set();const save=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}};const emit=()=>subs.forEach(f=>f());
+  return {
+    watchEmployees(cb){const f=()=>cb(Object.entries(d.employees).map(([id,v])=>({id,...v})));subs.add(f);f();return()=>subs.delete(f)},
+    watchPeriod(p,cb){const f=()=>cb(Object.values(d.reviews).filter(r=>r.period===p));subs.add(f);f();return()=>subs.delete(f)},
+    async saveEmployee(id,v){d.employees[id]=v;save();emit()},
+    async saveReview(key,v){d.reviews[key]=v;save();emit()}
+  };
+}
+function dbStore(db){
+  return {
+    watchEmployees(cb,err){return db.collection('employees').onSnapshot(s=>cb(s.docs.map(x=>({id:x.id,...x.data()}))),err)},
+    watchPeriod(p,cb,err){return db.collection('reviews').where('period','==',p).onSnapshot(s=>cb(s.docs.map(x=>x.data())),err)},
+    saveEmployee(id,v){return db.doc('employees/'+id).set(v)},
+    saveReview(key,v){return db.doc('reviews/'+key).set(v)}
+  };
+}
+
+/* ---------- state ---------- */
+let period=prevMonth(), view='sheet', emps=[], revs={}, cur=null, curR=null, dirty=false, saving=false, again=false, unsubP=null, editing=null, loaded={e:false,p:false};
+try{const s=JSON.parse(localStorage.getItem('kpi-ui')||'{}');if(s.period)period=s.period;if(s.cur)cur=s.cur}catch(e){}
+const remember=()=>{try{localStorage.setItem('kpi-ui',JSON.stringify({period,cur}))}catch(e){}};
+const key=(p,id)=>p+'__'+id;
+const active=()=>emps.filter(e=>e.active!==false).sort((a,b)=>(a.order||0)-(b.order||0)||a.name.localeCompare(b.name,'zh'));
+const setSt=(t,err)=>{const s=$('st');s.textContent=t;s.classList.toggle('err',!!err)};
+
+/* ---------- sheet markup (built once) ---------- */
+const cell=(id,cls='',ph='',col='')=>`<td class="in ${cls}"><input id="${id}" inputmode="decimal" autocomplete="off" ${col?`data-col="${col}"`:''} placeholder="${ph}"></td>`;
+const ta=(id,ph='',attrs='')=>`<textarea id="${id}" rows="1" placeholder="${esc(ph)}" ${attrs}></textarea>`;
+function sheetHTML(){
+  let h=`<colgroup><col style="width:12.6%"><col style="width:19.5%"><col style="width:19.2%"><col style="width:11.9%"><col style="width:12%"><col style="width:11.7%"><col style="width:13.1%"></colgroup>`;
+  h+=`<tr><td colspan="7" class="t1">美术设计绩效考评表</td></tr><tr><td colspan="7" class="t2">一、基本信息</td></tr>`;
+  h+=`<tr><td class="hd">员工姓名</td><td class="hd">岗位名称</td><td class="hd">入职时间</td><td class="hd" colspan="2">考评周期</td><td class="hd" colspan="2">考评日期</td></tr>`;
+  h+=`<tr style="height:42px"><td class="in"><input id="bN" title="改名会同步到左侧名单"></td><td class="in"><input id="bP"></td><td class="in"><input id="bJ" type="date"></td><td colspan="2" id="bPer"></td><td colspan="2" class="in"><input id="bD" type="date"></td></tr>`;
+  h+=`<tr><td colspan="7" class="t2">二、考核总则</td></tr>`+RULES.map(r=>`<tr><td colspan="7" class="l">${esc(r)}</td></tr>`).join('');
+  h+=`<tr><td colspan="7" class="t2">三、主体考核部分（核心得分100分）</td></tr>`;
+  h+=`<tr style="height:52px"><td class="hd">考核维度</td><td class="hd">评估标准描述</td><td class="hd">满分分值</td><td class="hd">员工自评分\n（占比30%）</td><td class="hd">Leader评分\n（占比70%）</td><td class="hd">得分</td><td class="hd">备注</td></tr>`;
+  let i=0;CRIT.forEach(g=>g.rows.forEach((r,j)=>{h+=`<tr>${j===0?`<td rowspan="${g.rows.length}">${esc(g.dim)}</td>`:''}<td class="l">${esc(r[0])}</td><td>${r[1]}</td>${cell('s'+i,'','','s')}${cell('l'+i,'lead','',' l')}<td class="calc" id="f${i}"></td><td class="in">${ta('n'+i)}</td></tr>`;i++}));
+  h+=`<tr class="tot"><td colspan="3">得分</td><td class="calc" id="sD"></td><td class="calc" id="sE"></td><td class="calc" id="sF"></td><td></td></tr>`;
+  h+=`<tr class="gap"><td colspan="7"></td></tr><tr><td colspan="7" class="t2">四、其他部门满意度评分（100分）</td></tr>`;
+  h+=`<tr><td class="hd">评分部门</td><td class="hd">考核维度</td><td class="hd">评分标准描述</td><td class="hd">满分分值</td><td class="hd">其他部门评分</td><td class="hd" colspan="2">备注</td></tr>`;
+  DEPT.forEach((r,k)=>{h+=`<tr>${k===0?`<td rowspan="4" class="in"><input id="dN"></td><td rowspan="4" class="in"><input id="dDim"></td>`:''}<td class="l">${esc(r[0])}</td><td>${r[1]}</td>${cell('d'+k,'lead','','d')}<td colspan="2" class="in">${ta('dn'+k)}</td></tr>`});
+  h+=`<tr class="tot"><td colspan="3">得分</td><td>100</td><td class="calc" id="sDept"></td><td colspan="2"></td></tr>`;
+  h+=`<tr class="gap"><td colspan="7"></td></tr><tr><td colspan="7" class="t2">五、考核加减分项（正负20分）</td></tr>`;
+  h+=`<tr style="height:52px"><td class="hd">项目类型</td><td class="hd">认定标准</td><td class="hd">加分/减分规则</td><td class="hd">具体事项描述</td><td class="hd">员工自评分\n（占比30%）</td><td class="hd">Leader评分\n（占比70%）</td><td class="hd">得分</td></tr>`;
+  h+=`<tr><td>加分项目</td><td class="l">${esc(PLUS_STD)}</td><td>每项加2-8分\n上限20分</td><td class="in">${ta('pD','写明：项目名称+加分原因')}</td>${cell('pS','','0','ps')}${cell('pL','lead','0','pl')}<td class="calc" id="gP"></td></tr>`;
+  h+=`<tr><td>减分项目</td><td class="l">${esc(MINUS_STD)}</td><td>每项扣2-8分\n上限20分</td><td class="in">${ta('mD','需写明：项目名称+问题原因')}</td><td class="in"><div class="neg"><span>−</span><input id="mS" inputmode="decimal" autocomplete="off" placeholder="0" data-col="ps"></div></td><td class="in lead"><div class="neg"><span>−</span><input id="mL" inputmode="decimal" autocomplete="off" placeholder="0" data-col="pl"></div></td><td class="calc" id="gM"></td></tr>`;
+  h+=`<tr class="tot"><td colspan="4">得分</td><td colspan="2"></td><td class="calc" id="gS"></td></tr>`;
+  h+=`<tr class="gap"><td colspan="7"></td></tr><tr><td colspan="7" class="t2">六、考核总分统计</td></tr>`;
+  h+=`<tr><td class="hd">评分主体</td><td class="hd">得分</td><td class="hd">权重</td><td class="hd">加权得分</td><td class="hd" colspan="3">备注</td></tr>`;
+  [['主体考核部分','b38','90%','d38'],['其他部门满意度','b39','10%','d39'],['考核加减分项','b40','±20','d40']].forEach((r,k)=>{h+=`<tr><td>${r[0]}</td><td class="calc" id="${r[1]}"></td><td>${r[2]}</td><td class="calc" id="${r[3]}"></td><td colspan="3" class="in">${ta('tn'+k)}</td></tr>`});
+  h+=`<tr class="tot"><td>合计</td><td colspan="2">//</td><td class="calc" id="d41" style="font-size:15px"></td><td colspan="3" class="in">${ta('tn3')}</td></tr>`;
+  h+=`<tr><td>评分等级</td><td colspan="6" class="l gr" id="gr"></td></tr>`;
+  h+=`<tr><td>月度考评结论</td><td colspan="6" class="l cc" id="cc"></td></tr>`;
+  return `<table class="sh">${h}</table>`;
+}
+
+/* ---------- render ---------- */
+function renderList(){
+  const q=$('q').value.trim(), a=active(), done=a.filter(e=>revs[e.id]&&calc(norm(revs[e.id])).state===2).length;
+  $('cnt').textContent=a.length?`本月已评 ${done} / ${a.length} 人`:'';
+  $('pl').innerHTML=a.filter(e=>!q||e.name.includes(q)).map(e=>{
+    const r=revs[e.id],c=r?calc(norm(r)):null,s=c?c.state:0;
+    return `<button class="pi" data-id="${esc(e.id)}" aria-current="${e.id===cur&&view==='sheet'}"><b><span class="dot ${['','p','d'][s]}"></span>${esc(e.name)}</b><small>${esc(e.position||'')} · ${['待评','评分中','已评'][s]}</small><span class="sc">${c&&s?fmt(c.total):''}</span></button>`}).join('');
+  const ar=emps.filter(e=>e.active===false);$('arch').hidden=!ar.length;
+  $('archL').innerHTML=ar.map(e=>`<button data-re="${esc(e.id)}">恢复 ${esc(e.name)}</button>`).join('');
+}
+function renderMain(){
+  const a=active(),m=$('main');
+  if(!loaded.e){m.innerHTML='<div class="empty"><h2>正在加载…</h2></div>';return}
+  if(!a.length){m.innerHTML='<div class="empty"><h2>还没有员工</h2><p>先添加需要考评的员工，之后每个月在这里切换人名打分。</p><button class="btn pri" id="e0">＋ 添加员工</button></div>';$('e0').onclick=()=>openEmp();return}
+  if(view==='sum'){renderSum();return}
+  if(!a.some(e=>e.id===cur))cur=a[0].id;
+  if(!$('sheet')){m.innerHTML=`<div class="bar"><h2 id="ttl"></h2><button class="btn" id="prv">‹ 上一位</button><button class="btn" id="nxt">下一位 ›</button><button class="btn" id="edE">编辑员工</button><div class="meta" id="meta"></div></div><div class="scroll"><div class="paper" id="sheet">${sheetHTML()}</div></div><div class="legend"><span><i style="background:var(--fill)"></i>Leader 填写</span><span><i style="background:#f3f6fa"></i>自动计算</span><span>分数超出满分会标红；回车跳到同列下一格</span></div>`;bindSheet()}
+  fillSheet();
+}
+function fillSheet(){
+  const e=emps.find(x=>x.id===cur);if(!e)return;
+  curR=norm(revs[cur],cur,period);
+  $('ttl').textContent=`${e.name} · ${period.replace('-','年')}月`;
+  const set=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el)el.value=(v===null||v===undefined)?'':v};
+  set('bN',e.name);set('bP',e.position||'');set('bJ',e.joinDate||'');$('bPer').textContent=periodText(period);set('bD',curR.reviewDate);
+  for(let i=0;i<7;i++){set('s'+i,curR.self[i]);set('l'+i,curR.leader[i]);set('n'+i,curR.note[i])}
+  set('dN',curR.deptName);set('dDim',curR.deptDim);
+  for(let k=0;k<4;k++){set('d'+k,curR.dept[k]);set('dn'+k,curR.deptNote[k])}
+  set('pD',curR.plus.desc);set('pS',curR.plus.self);set('pL',curR.plus.leader);set('mD',curR.minus.desc);set('mS',curR.minus.self);set('mL',curR.minus.leader);
+  for(let k=0;k<4;k++)set('tn'+k,curR.totNote[k]);
+  document.querySelectorAll('#sheet input,#sheet textarea').forEach(el=>{el.disabled=!loaded.p;validate(el)});
+  recalc();showMeta();
+}
+async function showMeta(){
+  const m=$('meta');if(!m)return;
+  if(!curR.updatedAt){m.textContent='本月还没有人改过这张表';return}
+  let who='';if(users&&curR.updatedBy){try{const p=await users.profiles([curR.updatedBy]);who=(p[curR.updatedBy]&&p[curR.updatedBy].name)||''}catch(e){}}
+  const d=new Date(curR.updatedAt);m.textContent=`最后修改：${who?who+' · ':''}${d.getMonth()+1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function recalc(){
+  const c=calc(curR),T=(id,v)=>{$(id).textContent=v};
+  c.f.forEach((v,i)=>T('f'+i,fmt(v)));T('sD',fmt(c.sD));T('sE',fmt(c.sE));T('sF',fmt(c.sF));T('sDept',fmt(c.dept));
+  T('gP',fmt(c.gp));T('gM',fmt(c.gm));T('gS',fmt(c.adj));T('b38',fmt(c.sF));T('b39',fmt(c.dept));T('b40',fmt(c.adj));T('d38',fmt(c.d38));T('d39',fmt(c.d39));T('d40',fmt(c.adj));T('d41',fmt(c.total));
+  $('gr').innerHTML=GRADES.map((g,i)=>`<span class="${i===c.gi&&c.state?'on':''}">${i===c.gi&&c.state?'■':'□'}${g[2]}</span>`).join('');
+  $('cc').innerHTML=CONC.map((t,i)=>`<div class="${i===c.gi&&c.state?'on':''}">${esc(t)}</div>`).join('');
+}
+function renderSum(){
+  const a=active(),rows=a.map(e=>({e,r:norm(revs[e.id],e.id,period)})).map(x=>({...x,c:calc(x.r)}));
+  const done=rows.filter(x=>x.c.state===2),avg=done.length?done.reduce((s,x)=>s+x.c.total,0)/done.length:0;
+  $('main').innerHTML=`<div class="sum"><div class="bar" style="max-width:none"><h2>${period.replace('-','年')}月考评汇总</h2></div>
+  <div class="kp"><div><b>${done.length} / ${a.length}</b>Leader 已评完</div><div><b>${done.length?fmt(avg):'—'}</b>已评人员平均分</div><div><b>${done.filter(x=>x.c.grade==='A').length}</b>A 等级人数</div></div>
+  <div class="scroll"><table class="st2"><thead><tr><th>姓名</th><th>岗位</th><th>自评合计</th><th>Leader合计</th><th>主体得分</th><th>满意度</th><th>加减分</th><th>总分</th><th>等级</th><th>绩效系数</th><th>状态</th></tr></thead><tbody>${
+  rows.map(({e,c})=>`<tr class="rw" data-id="${esc(e.id)}"><td>${esc(e.name)}</td><td>${esc(e.position||'')}</td><td>${fmt(c.sD)}</td><td>${c.state?fmt(c.sE):'—'}</td><td>${fmt(c.sF)}</td><td>${fmt(c.dept)}</td><td>${fmt(c.adj)}</td><td><b>${c.state?fmt(c.total):'—'}</b></td><td>${c.state?`<span class="gb">${c.grade}</span>`:'—'}</td><td>${c.state?c.coef.toFixed(1):'—'}</td><td><span class="dot ${['','p','d'][c.state]}"></span>${['待评','评分中','已评'][c.state]}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+const render=()=>{renderList();renderMain()};
+
+/* ---------- editing ---------- */
+const LIM={s:i=>MAX[i],l:i=>MAX[i],d:()=>25,pS:()=>20,pL:()=>20,mS:()=>20,mL:()=>20};
+function limitOf(id){if(/^[sld]\d$/.test(id))return LIM[id[0]](+id[1]);return LIM[id]?LIM[id]():null}
+function validate(el){const lim=limitOf(el.id);if(lim===null)return true;const v=el.value.trim();const bad=v!==''&&(isNaN(+v)||+v<0||+v>lim);el.classList.toggle('bad',bad);el.title=bad?`请输入 0–${lim} 之间的分数`:'';return !bad}
+function readField(el){
+  const id=el.id,v=el.value;const n=v.trim()===''?null:+v;const okN=n===null||(!isNaN(n)&&n>=0&&n<=(limitOf(id)??1e9));
+  const r=curR;let m;
+  if((m=id.match(/^([sl])(\d)$/))){if(okN)r[m[1]==='s'?'self':'leader'][+m[2]]=n}
+  else if((m=id.match(/^d(\d)$/))){if(okN)r.dept[+m[1]]=n}
+  else if((m=id.match(/^n(\d)$/)))r.note[+m[1]]=v;
+  else if((m=id.match(/^dn(\d)$/)))r.deptNote[+m[1]]=v;
+  else if((m=id.match(/^tn(\d)$/)))r.totNote[+m[1]]=v;
+  else if(id==='pS'||id==='pL'){if(okN)r.plus[id==='pS'?'self':'leader']=n}
+  else if(id==='mS'||id==='mL'){if(okN)r.minus[id==='mS'?'self':'leader']=n}
+  else if(id==='pD')r.plus.desc=v;else if(id==='mD')r.minus.desc=v;
+  else if(id==='dN')r.deptName=v;else if(id==='dDim')r.deptDim=v;else if(id==='bD')r.reviewDate=v;
+  else if(id==='bN'||id==='bP'||id==='bJ'){saveEmpField(id,v);return}
+  revs[cur]=r;recalc();renderList();queueSave();
+}
+let empT=null;
+function saveEmpField(id,v){const e=emps.find(x=>x.id===cur);if(!e)return;if(id==='bN'){if(!v.trim())return;e.name=v.trim();$('ttl').textContent=`${e.name} · ${period.replace('-','年')}月`}if(id==='bP')e.position=v;if(id==='bJ')e.joinDate=v;renderList();clearTimeout(empT);const snap={...e};delete snap.id;empT=setTimeout(()=>store.saveEmployee(e.id,snap).catch(()=>setSt('保存失败',true)),600)}
+let saveT=null;
+function queueSave(){dirty=true;setSt('未保存…');clearTimeout(saveT);saveT=setTimeout(flush,600)}
+async function flush(){
+  if(saving){again=true;return}
+  if(!dirty)return;
+  saving=true;dirty=false;const r={...curR,period,empId:cur,updatedBy:me,updatedAt:Date.now()};curR.updatedAt=r.updatedAt;curR.updatedBy=me;setSt('保存中…');
+  try{await store.saveReview(key(period,cur),JSON.parse(JSON.stringify(r)));const d=new Date();setSt(`已保存 ${pad(d.getHours())}:${pad(d.getMinutes())}`);showMeta()}
+  catch(e){dirty=true;setSt('保存失败，稍后自动重试',true);setTimeout(flush,4000)}
+  saving=false;if(again){again=false;flush()}
+}
+function bindSheet(){
+  const sh=$('sheet');
+  sh.addEventListener('input',ev=>{const el=ev.target;if(!el.id)return;validate(el);readField(el)});
+  sh.addEventListener('focusout',ev=>{const el=ev.target;if(el.tagName==='INPUT'&&limitOf(el.id)!==null&&el.classList.contains('bad')){const lim=limitOf(el.id),n=+el.value;if(!isNaN(n)){el.value=Math.max(0,Math.min(lim,n));validate(el);readField(el)}}});
+  sh.addEventListener('keydown',ev=>{const el=ev.target;if(ev.key!=='Enter'||el.tagName!=='INPUT'||!el.dataset.col)return;ev.preventDefault();const all=[...sh.querySelectorAll(`input[data-col="${el.dataset.col}"]`)];const n=all[all.indexOf(el)+1];if(n){n.focus();n.select()}else el.blur()});
+  $('prv').onclick=()=>step(-1);$('nxt').onclick=()=>step(1);$('edE').onclick=()=>openEmp(emps.find(e=>e.id===cur));
+}
+async function go(id){if(dirty){clearTimeout(saveT);await flush()}cur=id;view='sheet';remember();setView();render()}
+function step(d){const a=active(),i=a.findIndex(e=>e.id===cur);const n=a[(i+d+a.length)%a.length];if(n)go(n.id)}
+function setView(){$('vS').setAttribute('aria-pressed',view==='sheet');$('vT').setAttribute('aria-pressed',view==='sum');$('xOne').hidden=view!=='sheet'||noDL}
+
+/* ---------- period ---------- */
+function watchPeriod(){
+  if(unsubP)unsubP();loaded.p=false;revs={};
+  unsubP=store.watchPeriod(period,list=>{loaded.p=true;const nr={};list.forEach(r=>{if(r&&r.empId)nr[r.empId]=r});
+    if(dirty&&cur&&revs[cur])nr[cur]=revs[cur];revs=nr;renderList();
+    if(view==='sum')renderSum();else if($('sheet')&&!dirty)fillSheet();else if(!$('sheet'))renderMain()},
+   ()=>setSt('读取失败，请刷新',true));
+}
+async function setPeriod(p){if(!p)return;if(dirty){clearTimeout(saveT);await flush()}period=p;$('pm').value=p;remember();watchPeriod();if($('sheet'))fillSheet()}
+const shift=d=>{const [y,m]=period.split('-').map(Number);const t=new Date(y,m-1+d,1);setPeriod(t.getFullYear()+'-'+pad(t.getMonth()+1))};
+
+/* ---------- employees dialog ---------- */
+function openEmp(e){editing=e||null;$('dt').textContent=e?'编辑员工':'添加员工';$('fN').value=e?e.name:'';$('fP').value=e?(e.position||''):'美术设计';$('fJ').value=e?(e.joinDate||''):'';$('fDel').hidden=!e;$('fDel').textContent='移出名单';$('fDel').dataset.c='';$('dlg').showModal();$('fN').focus()}
+$('ef').addEventListener('submit',async ev=>{ev.preventDefault();const name=$('fN').value.trim();if(!name)return;
+  const id=editing?editing.id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const base=editing?{...editing}:{order:emps.length?Math.max(...emps.map(x=>x.order||0))+1:1,active:true,createdAt:Date.now()};delete base.id;
+  const v={...base,name,position:$('fP').value.trim(),joinDate:$('fJ').value};
+  $('dlg').close();try{await store.saveEmployee(id,v);if(!editing)go(id)}catch(e){setSt('保存失败',true)}});
+$('fC').onclick=()=>$('dlg').close();
+$('fDel').onclick=async()=>{const b=$('fDel');if(!b.dataset.c){b.dataset.c='1';b.textContent='再点一次确认移出';return}
+  const e={...editing};delete e.id;e.active=false;$('dlg').close();try{await store.saveEmployee(editing.id,e)}catch(x){setSt('保存失败',true)}};
+$('archL').addEventListener('click',async ev=>{const id=ev.target.dataset.re;if(!id)return;const e={...emps.find(x=>x.id===id)};delete e.id;e.active=true;await store.saveEmployee(id,e)});
+
+/* ---------- excel export ---------- */
+let xlP=null;
+const loadXL=()=>xlP||(xlP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>{xlP=null;no(new Error('load'))};document.head.appendChild(s)}));
+function toDate(s){if(!s)return '';const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))}
+function writeSheet(wb,name,e,r){
+  const ws=wb.addWorksheet(name,{views:[{showGridLines:false}]}),c=calc(r);
+  [15,23.25,22.875,14.125,14.25,13.875,15.625].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const H={1:36,2:25,3:25,4:31,5:25,6:20,7:20,8:20,9:20,10:20,11:25,12:41,13:69,14:51,15:63,16:53,17:57,18:48,19:50,20:41,22:25,23:25,24:32,25:32,26:36,27:33,28:28,30:25,31:41,32:96,33:69,34:39,36:25,37:25,38:26,39:26,40:26,41:26,42:26,43:105};
+  Object.entries(H).forEach(([k,v])=>ws.getRow(+k).height=v);
+  const F=(sz,b,col)=>({name:'微软雅黑',size:sz,bold:b,color:{argb:col}}),fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}}),bd={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};
+  for(let row=1;row<=43;row++)for(let col=1;col<=7;col++){const x=ws.getCell(row,col);x.font=F(9,false,'FF333333');x.alignment={horizontal:'center',vertical:'middle',wrapText:true};if([3,4,6,7,8,9,10,12,13,14,15,16,17,18,19,20,23,24,25,26,27,28,31,32,33,34,37,38,39,40,41,42,43].includes(row))x.border=bd}
+  const put=(a,v,st)=>{const x=ws.getCell(a);x.value=v;if(st==='h'){x.fill=fill('FF5B9BD5');x.font=F(10,true,'FFFFFFFF')}if(st==='l')x.alignment={horizontal:'left',vertical:'middle',wrapText:true};return x};
+  const sec=(a,t)=>{ws.mergeCells(a+':G'+a.slice(1));const x=put(a,t);x.fill=fill('FFE7E6E6');x.font=F(12,true,'FF333333')};
+  const fo=(f,v)=>({formula:f,result:Math.round(v*100)/100});
+  ws.mergeCells('A1:G1');const t=put('A1','美术设计绩效考评表');t.fill=fill('FF366092');t.font=F(16,true,'FFFFFFFF');
+  sec('A2','一、基本信息');['A3:A3','D3:E3','F3:G3','D4:E4','F4:G4'].forEach(m=>{if(m!=='A3:A3')ws.mergeCells(m)});
+  [['A3','员工姓名'],['B3','岗位名称'],['C3','入职时间'],['D3','考评周期'],['F3','考评日期']].forEach(([a,v])=>put(a,v,'h'));
+  put('A4',e.name);put('B4',e.position||'');const j=put('C4',toDate(e.joinDate));j.numFmt='yyyy/m/d';put('D4',periodText(r.period));const rd=put('F4',toDate(r.reviewDate));rd.numFmt='yyyy/m/d';
+  sec('A5','二、考核总则');RULES.forEach((s,i)=>{ws.mergeCells(`A${6+i}:G${6+i}`);put('A'+(6+i),s,'l')});
+  sec('A11','三、主体考核部分（核心得分100分）');
+  ['考核维度','评估标准描述','满分分值','员工自评分\n（占比30%）','Leader评分\n（占比70%）','得分','备注'].forEach((v,i)=>put(String.fromCharCode(65+i)+'12',v,'h'));
+  ws.mergeCells('A13:A14');ws.mergeCells('A15:A17');ws.mergeCells('A18:A19');put('A13',CRIT[0].dim);put('A15',CRIT[1].dim);put('A18',CRIT[2].dim);
+  ROWS.forEach((rw,i)=>{const n=13+i;put('B'+n,rw[0],'l');put('C'+n,rw[1]);put('D'+n,r.self[i]??null);put('E'+n,r.leader[i]??null);put('F'+n,fo(`D${n}*0.3+E${n}*0.7`,c.f[i]));put('G'+n,r.note[i]||null)});
+  ws.mergeCells('A20:C20');put('A20','得分');put('D20',fo('SUM(D13:D19)',c.sD));put('E20',fo('SUM(E13:E19)',c.sE));put('F20',fo('SUM(F13:F19)',c.sF));
+  sec('A22','四、其他部门满意度评分（100分）');['A23','B23','C23','D23','E23','F23'].forEach((a,i)=>put(a,['评分部门','考核维度','评分标准描述','满分分值','其他部门评分','备注'][i],'h'));ws.mergeCells('F23:G23');
+  ws.mergeCells('A24:A27');ws.mergeCells('B24:B27');put('A24',r.deptName);put('B24',r.deptDim);
+  DEPT.forEach((d,k)=>{const n=24+k;ws.mergeCells(`F${n}:G${n}`);put('C'+n,d[0]);put('D'+n,d[1]);put('E'+n,r.dept[k]??null);put('F'+n,r.deptNote[k]||null)});
+  ws.mergeCells('A28:C28');ws.mergeCells('F28:G28');put('A28','得分');put('D28',fo('SUM(D24:D27)',100));put('E28',fo('SUM(E24:E27)',c.dept));
+  sec('A30','五、考核加减分项（正负20分）');['项目类型','认定标准','加分/减分规则','具体事项描述','员工自评分\n（占比30%）','Leader评分\n（占比70%）','得分'].forEach((v,i)=>put(String.fromCharCode(65+i)+'31',v,'h'));
+  const ng=v=>(v===null||v===undefined||v==='')?null:-v;
+  put('A32','加分项目');put('B32',PLUS_STD,'l');put('C32','每项加2-8分\n上限20分');put('D32',r.plus.desc||null);put('E32',r.plus.self??null);put('F32',r.plus.leader??null);put('G32',fo('E32*0.3+F32*0.7',c.gp));
+  put('A33','减分项目');put('B33',MINUS_STD,'l');put('C33','每项扣2-8分\n上限20分');put('D33',r.minus.desc||'需写明：项目名称+问题原因');put('E33',ng(r.minus.self));put('F33',ng(r.minus.leader));put('G33',fo('E33*0.3+F33*0.7',c.gm));
+  ws.mergeCells('A34:D34');put('A34','得分');put('G34',fo('SUM(G32:G33)',c.adj));
+  sec('A36','六、考核总分统计');['A37','B37','C37','D37','E37'].forEach((a,i)=>put(a,['评分主体','得分','权重','加权得分','备注'][i],'h'));
+  for(let n=37;n<=41;n++)ws.mergeCells(`E${n}:G${n}`);
+  put('A38','主体考核部分');put('B38',fo('F20',c.sF));put('C38',0.9);put('D38',fo('B38*0.9',c.d38));put('E38',r.totNote[0]||'');
+  put('A39','其他部门满意度');put('B39',fo('E28',c.dept));put('C39',0.1);put('D39',fo('B39*0.1',c.d39));put('E39',r.totNote[1]||'');
+  put('A40','考核加减分项');put('B40',fo('G34',c.adj));put('C40','±20');put('D40',fo('B40',c.adj));put('E40',r.totNote[2]||'');
+  ws.mergeCells('B41:C41');put('A41','合计');put('B41','//');put('D41',fo('SUM(D38:D40)',c.total));put('E41',r.totNote[3]||'');
+  ws.mergeCells('B42:G42');ws.mergeCells('B43:G43');put('A42','评分等级');put('A43','月度考评结论');
+  put('B42',GRADES.map((g,i)=>(i===c.gi&&c.state?'■':'□')+g[2]).join('  '),'l');put('B43',CONC.join('\n'),'l');
+  ws.pageSetup={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0};
+}
+async function saveFile(name,buf){
+  if(dl){try{await dl.save({filename:name,data:new Blob([buf])});setSt('已导出')}catch(e){setSt(e&&e.code==='declined'?'已取消导出':'导出失败',e&&e.code!=='declined')}return}
+  const u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);setSt('已导出');
+}
+async function exportXL(all){
+  setSt('正在生成 Excel…');let X;try{X=await loadXL()}catch(e){setSt('Excel 组件加载失败',true);return}
+  const wb=new X.Workbook(),a=active();
+  if(all){
+    const s=wb.addWorksheet('汇总');s.columns=[['姓名',10],['岗位',12],['自评合计',10],['Leader合计',11],['主体得分',10],['满意度',9],['加减分',9],['总分',9],['等级',7],['绩效系数',9],['状态',8]].map(([h,w])=>({header:h,width:w}));
+    s.getRow(1).eachCell(x=>{x.font={bold:true,color:{argb:'FFFFFFFF'}};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF366092'}};x.alignment={horizontal:'center'}});
+    const used=new Set(['汇总']);
+    a.forEach(e=>{const r=norm(revs[e.id],e.id,period),c=calc(r),R=v=>Math.round(v*100)/100;
+      s.addRow([e.name,e.position||'',R(c.sD),c.state?R(c.sE):'',R(c.sF),R(c.dept),R(c.adj),c.state?R(c.total):'',c.state?c.grade:'',c.state?c.coef:'',['待评','评分中','已评'][c.state]]);
+      let n=e.name.replace(/[\[\]:*?\/\\]/g,'').slice(0,28)||'员工',k=n,i=2;while(used.has(k))k=n+(i++);used.add(k);writeSheet(wb,k,e,r)});
+  }else{const e=emps.find(x=>x.id===cur);if(!e)return;writeSheet(wb,'美术设计绩效考评',e,curR)}
+  const buf=await wb.xlsx.writeBuffer(),e=emps.find(x=>x.id===cur);
+  await saveFile(all?`绩效考评汇总-${period}.xlsx`:`${e.name}绩效考评表-${period}.xlsx`,buf);
+}
+
+/* ---------- wiring ---------- */
+$('pm').value=period;$('pm').onchange=ev=>setPeriod(ev.target.value);$('pp').onclick=()=>shift(-1);$('pn').onclick=()=>shift(1);
+$('vS').onclick=()=>{view='sheet';setView();render()};$('vT').onclick=()=>{view='sum';setView();render()};
+$('q').oninput=renderList;$('addE').onclick=()=>openEmp();
+$('pl').addEventListener('click',ev=>{const b=ev.target.closest('.pi');if(b)go(b.dataset.id)});
+$('main').addEventListener('click',ev=>{const r=ev.target.closest('tr.rw');if(r)go(r.dataset.id)});
+$('xOne').onclick=()=>exportXL(false);$('xAll').onclick=()=>exportXL(true);
+window.addEventListener('beforeunload',ev=>{if(dirty){flush();ev.preventDefault()}});
+
+async function start(){
+  let db=null;
+  if(window.claude&&claude.use){
+    const tm=new Promise(ok=>setTimeout(()=>ok('t'),12000));
+    db=await Promise.race([claude.use('db'),tm]);if(db==='t')db=null;
+    claude.use('user').then(async u=>{users=u;if(u){try{me=await u.id()||''}catch(e){}}});
+    claude.use('downloads').then(d=>{dl=d;if(!d){noDL=true;$('xOne').hidden=true;$('xAll').hidden=true}});
+  }
+  store=db?dbStore(db):localStore();$('loc').hidden=!!db;
+  if(db)$('loc').textContent='';
+  const to=setTimeout(()=>{if(!loaded.e)setSt('加载较慢，请检查网络',true)},10000);
+  store.watchEmployees(list=>{clearTimeout(to);loaded.e=true;emps=list;setSt(dirty?'未保存…':'已同步');render()},()=>{clearTimeout(to);setSt('读取失败，请刷新',true)});
+  watchPeriod();setView();
+}
+start();
+}
+</script>
+</body>
+</html>
