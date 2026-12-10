@@ -299,7 +299,7 @@ body{padding:8px 8px 92px}
 <div class="gate" id="gate" hidden><form id="gf">
   <h2>输入密码编辑</h2><p class="sub">查看不需要密码；打分、改表需输入管理者密码</p>
   <label>你的名字（记录谁改了表）<input type="text" id="gN" maxlength="20" autocomplete="name"></label>
-  <label>访问密码<input type="password" id="gP" required autocomplete="current-password"></label>
+  <label>访问密码<input type="password" id="gPw" required autocomplete="current-password"></label>
   <label class="ck"><input type="checkbox" id="gR" checked>在这台电脑上记住我</label>
   <p class="gerr" id="gE" aria-live="polite"></p>
   <button class="btn pri" id="gB">进入编辑</button>
@@ -458,10 +458,10 @@ function gate(cfg){
   return new Promise(done=>{
     $('gate').hidden=false;try{const m=sessionStorage.getItem('kpi-msg');if(m){$('gE').textContent=m;sessionStorage.removeItem('kpi-msg')}}catch(e){}
     try{$('gN').value=localStorage.getItem('kpi-name')||''}catch(e){}
-    ($('gN').value?$('gP'):$('gN')).focus();
+    ($('gN').value?$('gPw'):$('gN')).focus();
     $('gf').onsubmit=async ev=>{ev.preventDefault();$('gE').textContent='';$('gB').disabled=true;$('gB').textContent='验证中…';
       try{
-        let t;try{t=await unlock(cfg,$('gP').value)}catch(e){throw new Error('密码不对，请再试一次')}
+        let t;try{t=await unlock(cfg,$('gPw').value)}catch(e){throw new Error('密码不对，请再试一次')}
         const r=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}`,{cache:'no-store',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}});
         if(!r.ok)throw new Error(r.status===401?'密码正确，但数据令牌已失效，请联系管理员更新':'连不上数据仓库（'+r.status+'），请稍后再试');
         const v={t,n:$('gN').value.trim()};try{localStorage.setItem('kpi-name',v.n);($('gR').checked?localStorage:sessionStorage).setItem(TK,JSON.stringify(v))}catch(e){}
