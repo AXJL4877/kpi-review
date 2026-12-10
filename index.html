@@ -5,138 +5,290 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>绩效考评在线打分</title>
 <meta name="claude:search" content="在线绩效考评表，管理者在左侧切换员工姓名，直接在表格里填写 Leader 评分，得分、加权总分和评分等级自动计算并保存。表格样式照原 Excel 考评表复刻，蓝色表头、灰色分节标题。另有本月汇总表，可导出 Excel。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Noto+Sans+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
 /*
-VOICE  办公表单，克制、清楚，像一张打印好的考评表
-IDEA   原 Excel 考评表原样搬上网页，人名像文件夹标签一样切换
-PICTURE 表格本身就是画面：白纸、#366092 标题条、#5B9BD5 表头
-COLOUR 深蓝 #366092 主色，#5B9BD5 辅色，Leader 填写格淡黄，超分/提醒用 #C00000
-TYPE   微软雅黑 / 苹方，表内 13px，与原表比例一致
-LAYOUT 顶栏（周期、视图、导出）+ 左侧人名列表 + 右侧考评表；窄屏人名变横向标签
+VOICE  海报式办公工具：大胆、干脆，一眼能找到要填的格子
+IDEA   招聘排班看板：黑底上拼几块大圆角色板，人名像椭圆标签串在蓝板上
+PICTURE 考评表本身：浅灰托盘里的白色表单，Leader 填写格是荧光黄胶囊
+COLOUR 黑 #0c0c0c 底，电光蓝 #1438f5 人员板，荧光黄 #d6f43a 主操作板，白/浅灰承载表格
+TYPE   Noto Sans SC 900 做大标题，Archivo 宽体做数字，正文 Noto Sans SC
+LAYOUT 左：蓝色人员板（吸顶）；右上：白色标题板；右下：黄色主板（月份、切换、表格）
 */
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#14171c);--ink:light-dark(#1e2530,#e6e9ee);--mut:light-dark(#6b7480,#9aa3ad);--line:light-dark(#dde1e6,#2a3038);--side:light-dark(#fff,#1b1f26);--blue:#366092;--blue2:#5B9BD5;--red:#C00000;--fill:#fff9db}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--k:#0c0c0c;--lime:#d6f43a;--blue:#1438f5;--paper:#f2f2ee;--line:#e4e4de;--mut:#85857f;--red:#e5322d;--zh:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--num:"Archivo","Noto Sans SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
-button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+html{background:var(--k)}
+body{margin:0;background:var(--k);color:var(--k);font:15px/1.5 var(--zh);overflow-x:clip;padding:12px}
+button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-.top{background:var(--blue);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(2vw,14px)}
-.top h1{font-size:18px;margin:0;font-weight:700;margin-inline-end:auto}
-.per{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.12);border-radius:8px}
-.per button{background:none;border:0;color:#fff;width:36px;height:40px;font-size:18px}
-.per input{background:none;border:0;color:#fff;font-size:15px;width:9.5em;height:40px;color-scheme:dark}
-.seg{display:flex;background:rgba(255,255,255,.12);border-radius:8px;padding:3px}
-.seg button{border:0;background:none;color:#fff;padding:7px 14px;border-radius:6px;min-height:36px}
-.seg button[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:700}
-.tb{border:1px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:8px;padding:8px 14px;min-height:40px}
-.tb:hover{background:rgba(255,255,255,.12)}
-.st{font-size:13px;opacity:.85;min-width:7em}
-.st.err{color:#ffd0d0;opacity:1}
-.note{background:#fff4e5;color:#7a4a00;padding:8px max(2vw,14px);font-size:13px}
-.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 64px)}
-aside{background:var(--side);border-inline-end:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:8px}
-aside input{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
-.cnt{font-size:12px;color:var(--mut);padding:0 4px}
-.plist{display:flex;flex-direction:column;gap:2px;overflow:auto}
-.pi{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;text-align:start;border:0;background:none;border-radius:8px;padding:8px 10px;min-height:48px}
-.pi:hover{background:light-dark(#eef2f8,#232a33)}
-.pi[aria-current=true]{background:var(--blue);color:#fff}
-.pi b{font-weight:600}.pi small{grid-column:1;font-size:12px;opacity:.7}
-.pi .sc{grid-row:1/3;grid-column:2;text-align:end;font-variant-numeric:tabular-nums;font-size:13px}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:5px;vertical-align:1px;background:#b8bec6}
-.dot.p{background:#e0a400}.dot.d{background:#2e9d5b}
-.add{border:1px dashed var(--line);background:none;border-radius:8px;min-height:44px;color:var(--mut)}
-.add:hover{color:var(--ink);border-color:var(--mut)}
-details.arch{font-size:13px;color:var(--mut);padding:4px}
-details.arch button{display:block;border:0;background:none;color:inherit;padding:6px 4px;text-align:start;width:100%}
-main{padding:18px max(2vw,14px) 60px;overflow:hidden}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:980px;margin:0 auto 12px}
-.bar h2{margin:0;font-size:20px;margin-inline-end:auto}
-.bar .meta{font-size:12px;color:var(--mut);width:100%}
-.btn{border:1px solid var(--line);background:var(--side);border-radius:8px;padding:8px 14px;min-height:40px}
-.btn:hover{border-color:var(--blue2)}
-.scroll{overflow-x:auto}
-.paper{background:#fff;color:#333;width:max-content;min-width:900px;max-width:980px;margin:0 auto;box-shadow:0 1px 3px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.06);color-scheme:light}
-table.sh{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}
-.sh td{border:1px solid #000;padding:4px 6px;text-align:center;vertical-align:middle;white-space:pre-line;height:34px}
-.sh td.nb{border:0}
-.sh td.l{text-align:start}
-.sh .t1{background:#366092;color:#fff;font-size:21px;font-weight:700;height:48px;border:0}
-.sh .t2{background:#E7E6E6;font-weight:700;font-size:15px;height:34px;border:0}
-.sh .hd{background:#5B9BD5;color:#fff;font-weight:700}
-.sh .gap td{border:0;height:14px}
-.sh .calc{background:#f3f6fa;font-variant-numeric:tabular-nums}
-.sh .tot{font-weight:700}
-.sh td.in{padding:0;background:#fff}
-.sh td.lead{background:var(--fill)}
-.sh input,.sh textarea{width:100%;border:0;background:transparent;text-align:center;padding:6px;min-height:34px;font-size:13px;display:block;color:#222}
-.sh textarea{resize:none;text-align:start;field-sizing:content;line-height:1.45;min-height:44px}
-.sh input:focus,.sh textarea:focus{outline:2px solid var(--blue2);outline-offset:-2px;background:#fff}
-.sh input.bad{outline:2px solid var(--red);outline-offset:-2px;color:var(--red)}
-.sh input::placeholder,.sh textarea::placeholder{color:#b3b3b3}
-.sh .neg{display:flex;align-items:center;justify-content:center}.sh .neg span{color:var(--red);padding-inline-start:6px}
-.gr span{display:inline-block;margin-inline-end:14px;padding:1px 4px;border-radius:3px}
-.gr span.on{background:var(--blue);color:#fff;font-weight:700}
-.cc div{padding:1px 0}.cc div.on{color:var(--blue);font-weight:700}
-.legend{max-width:980px;margin:10px auto 0;font-size:12px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap}
-.legend i{display:inline-block;width:12px;height:12px;border:1px solid #ccc;vertical-align:-2px;margin-inline-end:4px}
-.empty{max-width:520px;margin:12vh auto;text-align:center;color:var(--mut)}
-.empty h2{color:var(--ink);font-size:22px}
-.sum{max-width:1100px;margin:0 auto}
-.kp{display:flex;gap:28px;flex-wrap:wrap;margin:4px 0 16px}
-.kp div{font-size:13px;color:var(--mut)}.kp b{display:block;font-size:28px;color:var(--ink);font-variant-numeric:tabular-nums}
-table.st2{border-collapse:collapse;width:100%;background:var(--side);font-size:14px}
-.st2 th{background:var(--blue);color:#fff;font-weight:600;padding:9px 10px;text-align:center;white-space:nowrap}
-.st2 td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.st2 td:nth-child(-n+2){text-align:start}
-.st2 tr.rw{cursor:pointer}.st2 tr.rw:hover td{background:light-dark(#eef2f8,#232a33)}
-.gb{display:inline-block;min-width:26px;text-align:center;border-radius:4px;padding:0 6px;background:var(--blue);color:#fff;font-weight:700}
-dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);background:var(--side);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
-dialog::backdrop{background:rgba(10,20,40,.45)}
-dialog h3{margin:0 0 14px;font-size:18px}
-dialog label{display:block;font-size:13px;color:var(--mut);margin-bottom:12px}
-dialog input{display:block;width:100%;height:44px;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
-.dr{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
-.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
-.dan{color:var(--red);margin-inline-end:auto}
-:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+.n{font-family:var(--num);font-stretch:125%;font-variant-numeric:tabular-nums}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.star{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.2}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.frame{display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-areas:"ppl ttl" "ppl main";gap:12px;max-width:1560px;margin:0 auto;align-items:start}
+.pan{border-radius:34px}
+/* people */
+.pb{grid-area:ppl;background:var(--blue);color:#fff;padding:24px 22px;display:flex;flex-direction:column;gap:12px;position:sticky;top:12px;max-height:calc(100vh - 24px)}
+.pb h3{margin:0;font:900 26px/1.1 var(--zh);display:flex;align-items:baseline;gap:10px}
+.pb h3 span{font:600 13px var(--zh);opacity:.75}
+.pb input{width:100%;height:44px;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;background:none;color:#fff;padding:0 18px;font-size:16px}
+.pb input::placeholder{color:rgba(255,255,255,.6)}
+.plist{display:flex;flex-direction:column;gap:4px;overflow:auto;padding:4px 2px;margin:0 -2px;scrollbar-width:thin}
+.pi{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px solid #fff;border-radius:50%;background:none;color:#fff;min-height:64px;padding:6px 26px;transition:background .15s,color .15s}
+.pi b{font:700 18px/1.2 var(--zh)}
+.pi small{font-size:12px;opacity:.8;display:flex;align-items:center;gap:6px}
+.pi:hover{background:rgba(255,255,255,.12)}
+.pi[aria-current=true]{background:#fff;color:var(--blue)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}
+.dot.p{background:#ffc21a}.dot.d{background:var(--lime)}
+.pi[aria-current=true] .dot{box-shadow:0 0 0 1.5px var(--blue)}
+.add{flex:none;border:1.5px dashed rgba(255,255,255,.6);border-radius:999px;background:none;color:#fff;min-height:48px;font-weight:600}
+.add:hover{background:rgba(255,255,255,.1)}
+details.arch{font-size:13px;opacity:.85}
+details.arch summary{cursor:pointer;padding:4px 6px}
+details.arch button{display:block;border:0;background:none;color:#fff;padding:6px;text-align:start;width:100%;text-decoration:underline}
+.pb .star{align-self:center;margin-top:auto;flex:none}
+/* title */
+.pw{grid-area:ttl;background:#f3f3f1;padding:28px 30px 24px;display:grid;justify-items:center;text-align:center;gap:6px;position:relative}
+.pw h1{margin:0;font:900 clamp(30px,3.8vw,58px)/1.05 var(--zh);letter-spacing:.01em}
+.pw p{margin:0;font:600 clamp(15px,1.5vw,20px) var(--zh)}
+.pw .star{margin:4px 0}
+.acct{position:absolute;top:18px;right:18px;display:flex;gap:8px;align-items:center}
+.st{font-size:13px;color:var(--mut);background:#fff;border-radius:999px;padding:6px 14px}
+.st.err{color:var(--red)}
+.pbtn{border:0;background:var(--k);color:#fff;border-radius:999px;padding:0 18px;min-height:40px;font-weight:600}
+.pbtn.l{background:#fff;color:var(--k)}
+.note{margin:8px auto 0;font-size:13px;color:#7a4a00;background:#fff2cc;border-radius:999px;padding:6px 16px}
+/* main lime */
+.pm{grid-area:main;background:var(--lime);padding:22px}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 4px 18px}
+.mon{margin:0 10px 0 0;font:900 clamp(44px,5.6vw,84px)/.95 var(--zh);letter-spacing:-.02em;display:flex;align-items:flex-start;gap:8px}
+.mon small{font:800 18px/1 var(--num);font-stretch:125%;margin-top:8px}
+.grp{display:flex;background:#fff;border-radius:999px;padding:5px;gap:2px}
+.cb{width:58px;height:58px;border-radius:50%;background:#fff;border:0;display:grid;place-items:center;color:var(--k)}
+.cb:hover{background:var(--k);color:#fff}
+.grp .cb{width:48px;height:48px}
+.seg button{border:0;background:none;border-radius:999px;padding:0 22px;height:48px;font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--k);color:#fff}
+.mpick{background:#fff;border-radius:999px;height:58px;display:flex;align-items:center;padding:0 16px}
+.mpick input{border:0;background:none;font-size:15px;font-weight:600;height:40px}
+.xp{margin-left:auto;display:flex;gap:8px}
+.xp button{border:0;background:#fff;border-radius:999px;height:58px;padding:0 20px;font-weight:700;display:flex;align-items:center;gap:8px}
+.xp button:hover{background:var(--k);color:#fff}
+.card{background:var(--paper);border-radius:28px;padding:26px clamp(14px,2.4vw,34px) 34px}
+/* person bar */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;max-width:1080px;margin:0 auto 14px}
+.bar h2{margin:0;font:900 clamp(30px,3.4vw,46px)/1 var(--zh)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-right:auto}
+.chip{background:#e6e6e0;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip.dk{background:var(--k);color:#fff}.chip.dk b{color:var(--lime);font-family:var(--num);font-stretch:125%;margin-left:4px}
+.nav{display:flex;gap:8px;align-items:center}
+.nav .cb{width:50px;height:50px;border:1.5px solid #d4d4cc}
+.meta{width:100%;font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.prog{flex:1 1 220px;max-width:420px;height:8px;border-radius:99px;background:#e2e2dc;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--k);border-radius:99px;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+details.rules{max-width:1080px;margin:0 auto 12px;background:#fff;border-radius:18px;padding:0 20px}
+details.rules summary{cursor:pointer;padding:14px 0;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+details.rules summary::after{content:"展开";margin-left:auto;font-size:12px;color:var(--mut);font-weight:600}
+details.rules[open] summary::after{content:"收起"}
+details.rules ol{margin:0;padding:0 0 16px 1.2em;color:#4a4a45;font-size:14px;line-height:1.8}
+/* stepper */
+#sheet{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.stp{background:#fff;border-radius:24px;overflow:hidden;transition:box-shadow .3s}
+.stp.open{box-shadow:0 0 0 2px var(--k)}
+.sth{width:100%;display:flex;align-items:center;gap:14px;border:0;background:none;padding:16px 20px;text-align:start}
+.no{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:900 17px var(--num);border:1.5px solid #d4d4cc;transition:background .2s,color .2s}
+.stp.open .no{background:var(--k);color:#fff;border-color:var(--k)}
+.stp.done:not(.open) .no{background:var(--lime);border-color:var(--lime);font-size:0}
+.stp.done:not(.open) .no::after{content:"✓";font-size:18px}
+.tt{display:flex;flex-direction:column;margin-right:auto}
+.tt b{font:900 20px/1.25 var(--zh)}.tt small{font-size:12.5px;color:var(--mut);font-weight:600}
+.sv{font:800 22px var(--num);font-stretch:118%;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sv small{font-size:13px;color:var(--mut);font-weight:700;margin-left:2px}
+.chev{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;transition:transform .3s;flex:none}
+.stp.open .chev{transform:rotate(180deg)}
+.stb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.7,.2,1)}
+.stp.open .stb{grid-template-rows:1fr}
+.stb>div{overflow:hidden}
+.sin{padding:0 20px 20px}
+.gh{display:flex;align-items:baseline;gap:10px;padding:14px 4px 8px;border-bottom:2px solid var(--k);margin-top:6px}
+.gh b{font:900 17px var(--zh)}.gh span{color:var(--mut);font-size:13px;font-weight:600}
+.gh em{margin-left:auto;font:800 16px var(--num);font-stretch:118%;font-style:normal}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);position:relative}
+.rq b{display:block;font-size:15.5px;font-weight:700}
+.rq span{display:block;font-size:13.5px;color:#5c5c56;line-height:1.55}
+.nt{border:0;background:none;color:var(--blue);font-size:12.5px;font-weight:700;padding:4px 0;margin-top:2px}
+.rq textarea{display:none;margin-top:6px}
+.rq.has textarea{display:block}.rq.has .nt{display:none}
+.sc{display:flex;align-items:flex-end;gap:8px}
+.f{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mut);font-weight:700}
+.f input{width:74px;height:46px;border:0;border-radius:14px;background:#f0f0eb;text-align:center;font:800 18px var(--num);font-stretch:112%;color:var(--k)}
+.f.lead input{background:var(--lime);width:84px}
+.f.out b{display:grid;place-items:center;min-width:70px;height:46px;font:900 19px var(--num);font-stretch:118%;color:var(--k)}
+.sc em{font-style:normal;font-size:12px;color:var(--mut);font-weight:700;align-self:center;white-space:nowrap;width:52px;text-align:right}
+.meter{position:absolute;left:4px;bottom:-1px;height:2px;width:0;background:var(--k);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.stf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding:12px 12px 12px 20px;background:var(--k);color:#fff;border-radius:18px}
+.stf span{font-size:13px;color:#bdbdb6;font-weight:600}
+.stf span b{color:#fff;font:800 18px var(--num);font-stretch:118%;margin-left:6px}
+.stf span.k b{color:var(--lime);font-size:22px}
+.next{margin-left:auto;border:0;background:var(--lime);color:var(--k);border-radius:999px;min-height:46px;padding:0 22px;font-weight:800}
+.next:hover{background:#fff}
+#sheet textarea{width:100%;border:0;border-radius:12px;background:#f5f5f1;padding:10px 12px;font-size:14px;line-height:1.5;resize:none;field-sizing:content;min-height:44px;color:var(--k)}
+#sheet input:focus,#sheet textarea:focus{outline:2px solid var(--blue);outline-offset:1px}
+#sheet input.bad{outline:2px solid var(--red);color:var(--red)}
+#sheet input::placeholder,#sheet textarea::placeholder{color:#b5b5ae;font-weight:400}
+#sheet input:disabled,#sheet textarea:disabled{-webkit-text-fill-color:var(--k);opacity:1;color:var(--k)}
+#sheet input:disabled::placeholder,#sheet textarea:disabled::placeholder{-webkit-text-fill-color:transparent}
+.dept{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}
+.dept label{display:flex;align-items:center;gap:8px;background:#f5f5f1;border-radius:999px;padding:4px 6px 4px 16px;font-size:13px;color:var(--mut);font-weight:700}
+.dept input{border:0;background:#fff;border-radius:999px;height:36px;padding:0 14px;font-size:15px;font-weight:700;width:9em;color:var(--k)}
+.adj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.ac{border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;background:#f6f6f2}
+.ac.plus{background:#f4fbd2}.ac.minus{background:#fdeeed}
+.ac h4{margin:0;font:900 18px var(--zh);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ac h4 small{font:600 12.5px var(--zh);color:var(--mut)}
+.ac ol{margin:0;padding-left:1.2em;font-size:13.5px;color:#4a4a45;line-height:1.7}
+.ac textarea{background:#fff!important}
+.ac .sc{justify-content:flex-end}
+.ac .f input{background:#fff}.ac.plus .f.lead input{background:var(--lime)}.ac.minus .f.lead input{background:#ffd6d3}
+.neg{display:flex;align-items:center;gap:2px}.neg span{color:var(--red);font:900 18px var(--num)}
+.res{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:12px;margin-top:6px}
+.big{background:var(--k);color:#fff;border-radius:22px;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:220px}
+.big>span{font-size:13px;color:#bdbdb6;font-weight:700}
+.big b{font:900 clamp(56px,7vw,92px)/.9 var(--num);font-stretch:125%;color:var(--lime);letter-spacing:-.02em}
+.big .gl{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700}
+.big .gl i{font-style:normal;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--k);display:grid;place-items:center;font:900 22px var(--num)}
+.brk{display:flex;flex-direction:column;gap:8px}
+.bk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:#f5f5f1;border-radius:18px;padding:12px 16px}
+.bk>span{font-weight:700;font-size:14.5px}
+.bk>span small{display:block;color:var(--mut);font-size:12px;font-weight:600}
+.bk .eq{font:800 15px var(--num);font-stretch:112%;white-space:nowrap;color:#4a4a45}
+.bk .eq b{color:var(--k);font-size:18px}
+.bk textarea{grid-column:1/-1;background:#fff!important;min-height:38px!important;padding:8px 12px!important}
+.gr{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.gr span{padding:8px 16px;border-radius:999px;border:1.5px solid #d4d4cc;font-weight:700;font-size:14px;transition:background .3s,color .3s}
+.gr span.on{background:var(--k);border-color:var(--k);color:#fff}
+.cc{margin-top:12px;font-size:13.5px;color:#5c5c56;line-height:1.9}
+.cc div.on{background:var(--lime);color:var(--k);border-radius:999px;padding:0 12px;width:fit-content;font-weight:800;margin-left:-12px}
+.rd{display:inline-flex;align-items:center;gap:10px;margin-top:14px;background:#f5f5f1;border-radius:999px;padding:4px 6px 4px 16px;font-size:13px;color:var(--mut);font-weight:700}
+.rd input{border:0;background:#fff;border-radius:999px;height:38px;padding:0 14px;font-size:15px;font-weight:600;color:var(--k)}
+.hint{max-width:1080px;margin:12px auto 0;font-size:12.5px;color:var(--mut)}
+/* motion */
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.pan{animation:up .7s cubic-bezier(.2,.7,.2,1) both}.pw{animation-delay:.04s}.pb{animation-delay:.12s}.pm{animation-delay:.2s}
+.plist.intro .pi{animation:up .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.25s + var(--i,0)*50ms)}
+.stp.open .an{animation:up .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.08s + var(--i,0)*45ms)}
+.swap .bar,.swap .stp,.swap details.rules{animation:up .45s cubic-bezier(.2,.7,.2,1) both}
+.swap .stp:nth-of-type(2){animation-delay:.05s}.swap .stp:nth-of-type(3){animation-delay:.1s}.swap .stp:nth-of-type(4){animation-delay:.15s}.swap .stp:nth-of-type(5){animation-delay:.2s}
+.sum.intro .st2 tbody tr{animation:up .4s both;animation-delay:calc(var(--i,0)*40ms)}
+.sum.intro .kp div{animation:up .5s both}.sum.intro .kp div:nth-child(2){animation-delay:.06s}.kp div:nth-child(3){animation-delay:.12s}
 @media(max-width:760px){
-.wrap{grid-template-columns:1fr}
-aside{border:0;border-bottom:1px solid var(--line);padding:10px}
-aside>input,.cnt,details.arch{display:none}
-.plist{flex-direction:row;overflow-x:auto;gap:6px}
-.pi{flex:none;grid-template-columns:auto;min-height:44px}.pi small,.pi .sc{display:none}
-aside{flex-direction:row}.add{flex:none;padding:0 14px}
-.top h1{width:100%}
-.sh .t1,.sh .t2{text-align:left;padding-inline-start:14px}
-.tb{padding:6px 10px;font-size:13px}.seg button{padding:6px 10px}
-.bar h2{width:100%;font-size:18px}
+.row{grid-template-columns:minmax(0,1fr)}.sc{justify-content:flex-end}
+.adj,.res{grid-template-columns:minmax(0,1fr)}
+.sth{padding:14px;gap:10px}.tt small,.chev{display:none}.sin{padding:0 14px 16px}.tt b{font-size:17px}.sv{font-size:18px}
+.f input{width:64px}.f.lead input{width:74px}
 }
-@media(max-width:600px){table.st2{font-size:13px}}
+/* summary */
+.scroll{overflow-x:auto}
+.sum{max-width:1180px;margin:0 auto}
+.kp{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.kp div{background:#fff;border-radius:22px;padding:16px 24px;font-size:13px;color:var(--mut);font-weight:600;flex:1 1 180px}
+.kp b{display:block;font:900 44px/1.1 var(--num);font-stretch:125%;color:var(--k)}
+table.st2{border-collapse:separate;border-spacing:0;width:100%;background:#fff;border-radius:22px;overflow:hidden;font-size:14px}
+.st2 th{color:var(--mut);font-weight:700;font-size:12.5px;padding:14px 12px;text-align:center;white-space:nowrap;background:#f7f7f3}
+.st2 td{border-top:1px solid var(--line);padding:12px;text-align:right;font:700 15px var(--num);font-stretch:112%;white-space:nowrap}
+.st2 td:nth-child(-n+2),.st2 td:last-child{font-family:var(--zh);font-stretch:normal;font-weight:600}
+.st2 td:nth-child(-n+2){text-align:start}
+.st2 td:first-child{font-weight:900;font-size:16px}
+.st2 tr.rw{cursor:pointer}.st2 tr.rw:hover td{background:#fbfde9}
+.gb{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--k);color:#fff;font:900 15px var(--num)}
+/* dialogs */
+dialog,.gate form{border:0;border-radius:30px;padding:30px 28px;width:min(420px,92vw);background:#fff;color:var(--k);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3,.gate h2{margin:0 0 6px;font:900 28px/1.15 var(--zh)}
+dialog label,.gate label{display:block;font-size:13px;color:var(--mut);font-weight:600;margin-bottom:14px}
+dialog input,.gate input[type=text],.gate input[type=password]{display:block;width:100%;height:50px;margin-top:6px;border:0;border-radius:999px;padding:0 18px;background:#f0f0eb;font-size:16px;color:var(--k)}
+.btn{border:0;background:#f0f0eb;border-radius:999px;padding:0 20px;min-height:48px;font-weight:700}
+.btn.pri{background:var(--lime);color:var(--k)}
+.btn.pri:hover{background:var(--k);color:var(--lime)}
+.dr{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.dan{color:var(--red);margin-right:auto;background:none}
+.gate{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.66);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}
+.gate p.sub{margin:0 0 20px;color:var(--mut);font-size:14px}
+.gate .ck{display:flex;align-items:center;gap:8px;color:#333}.gate .ck input{width:18px;height:18px;accent-color:var(--k)}
+.gate .btn{width:100%;min-height:52px;font-size:16px}
+.gate #gX{background:none;color:var(--mut);margin-top:4px}
+.gerr{color:var(--red);min-height:1.5em;margin:0 0 8px;font-size:14px}
+.ro #addE,.ro #edE,.ro #e0,.ro details.arch,.ro .nt,.ro .hint{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:1000px){
+.frame{grid-template-columns:minmax(0,1fr);grid-template-areas:"ttl" "ppl" "main"}
+.pb{position:static;max-height:none;padding:16px;flex-direction:row;flex-wrap:wrap;align-items:center;border-radius:28px}
+.pb h3{width:100%}.pb>input,.pb .star,details.arch{display:none}
+.plist{flex-direction:row;overflow-x:auto;flex:1 1 0;gap:6px}
+.pi{min-height:56px;padding:4px 22px}
+.add{padding:0 16px}
+.acct{position:static;margin-top:8px;flex-wrap:wrap;justify-content:center}
+.xp{margin-left:0}
+}
+@media(max-width:600px){
+body{padding:8px}.pan{border-radius:26px}.pm{padding:14px}.card{padding:18px 12px 24px;border-radius:22px}
+.mon{width:100%}.seg button{padding:0 16px}.xp button{height:48px;padding:0 14px;font-size:13px}.mpick{height:48px}.cb{width:48px;height:48px}
+.sh .t2{padding-left:14px}
+}
 </style>
 </head>
 <body>
-<header class="top">
-  <h1>绩效考评 · 在线打分</h1>
-  <div class="per"><button id="pp" aria-label="上个月">‹</button><input id="pm" type="month" aria-label="考评月份"><button id="pn" aria-label="下个月">›</button></div>
-  <div class="seg" role="group" aria-label="视图"><button id="vS" aria-pressed="true">打分表</button><button id="vT" aria-pressed="false">本月汇总</button></div>
-  <button class="tb" id="xOne">导出当前 Excel</button>
-  <button class="tb" id="xAll">导出本月全部</button>
-  <span class="st" id="st" aria-live="polite">连接中…</span>
-</header>
-<div class="note" id="loc" hidden>当前为本地模式：数据只保存在这台电脑的这个浏览器里，其他管理者看不到。</div>
-<div class="wrap">
-  <aside>
+<svg width="0" height="0" style="position:absolute"><symbol id="star" viewBox="0 0 24 24"><path d="M12 1C12.6 8.2 15.8 11.4 23 12 15.8 12.6 12.6 15.8 12 23 11.4 15.8 8.2 12.6 1 12 8.2 11.4 11.4 8.2 12 1Z"/></symbol></svg>
+<div class="frame">
+  <section class="pan pw">
+    <h1>美术设计<br>绩效考评表</h1>
+    <svg class="star"><use href="#star"/></svg>
+    <p>在线打分 · 自评 30% ＋ Leader 70%</p>
+    <div class="note" id="loc" hidden>当前为本地模式：数据只保存在这台电脑的这个浏览器里，其他管理者看不到。</div>
+    <div class="acct">
+      <span class="st" id="st" aria-live="polite">连接中…</span>
+      <button class="pbtn" id="li" hidden>输入密码编辑</button>
+      <button class="pbtn l" id="lo" hidden>退出编辑</button>
+    </div>
+  </section>
+  <aside class="pan pb">
+    <h3>员工<span id="cnt"></span></h3>
     <input id="q" type="search" placeholder="搜索姓名" aria-label="搜索姓名">
-    <div class="cnt" id="cnt"></div>
     <div class="plist" id="pl"></div>
     <button class="add" id="addE">＋ 添加员工</button>
     <details class="arch" id="arch" hidden><summary>已移出名单</summary><div id="archL"></div></details>
+    <svg class="star"><use href="#star"/></svg>
   </aside>
-  <main id="main">
-    <div class="empty" id="ld"><h2>正在加载…</h2></div>
-  </main>
+  <section class="pan pm">
+    <div class="ctl">
+      <h2 class="mon" id="monT">十一月</h2>
+      <div class="grp"><button class="cb" id="pp" aria-label="上个月"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="cb" id="pn" aria-label="下个月"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <div class="grp seg" role="group" aria-label="视图"><button id="vS" aria-pressed="true">打分表</button><button id="vT" aria-pressed="false">本月汇总</button></div>
+      <input id="pm" type="month" aria-label="跳到月份" hidden>
+      <div class="xp">
+        <button id="xOne"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>导出本人</button>
+        <button id="xAll"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>导出全部</button>
+      </div>
+    </div>
+    <div class="card" id="main">
+      <div class="empty" id="ld"><h2>正在加载…</h2></div>
+    </div>
+  </section>
 </div>
+
+<div class="gate" id="gate" hidden><form id="gf">
+  <h2>输入密码编辑</h2><p class="sub">查看不需要密码；打分、改表需输入管理者密码</p>
+  <label>你的名字（记录谁改了表）<input type="text" id="gN" maxlength="20" autocomplete="name"></label>
+  <label>访问密码<input type="password" id="gP" required autocomplete="current-password"></label>
+  <label class="ck"><input type="checkbox" id="gR" checked>在这台电脑上记住我</label>
+  <p class="gerr" id="gE" aria-live="polite"></p>
+  <button class="btn pri" id="gB">进入编辑</button>
+  <button type="button" class="btn" id="gX">先只看看</button>
+</form></div>
 
 <dialog id="dlg"><form id="ef" method="dialog">
   <h3 id="dt">添加员工</h3>
@@ -203,52 +355,155 @@ function dbStore(db){
   };
 }
 
+/* ---------- GitHub-backed store (private data repo, token unlocked by password) ---------- */
+const clone=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const isO=v=>v!==null&&typeof v==='object';
+function merge3(base,mine,theirs){
+  if(same(mine,base))return clone(theirs);
+  if(theirs===undefined||same(theirs,base))return clone(mine);
+  if(isO(mine)&&isO(theirs)&&Array.isArray(mine)===Array.isArray(theirs)){
+    const out=Array.isArray(mine)?[]:{};
+    for(const k of new Set([...Object.keys(mine),...Object.keys(theirs)])){const v=merge3(isO(base)?base[k]:undefined,mine[k],theirs[k]);if(v!==undefined)out[k]=v}
+    return out}
+  return clone(mine);
+}
+const enc64=s=>{const b=new TextEncoder().encode(s);let t='';for(let i=0;i<b.length;i+=0x8000)t+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(t)};
+const dec64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function unlock(cfg,pw){
+  const u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u(cfg.salt),iterations:cfg.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u(cfg.iv)},k,u(cfg.ct)));
+}
+function ghStore(cfg,tok,onAuthFail){
+  const H={Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(tok?{Authorization:'Bearer '+tok}:{})};
+  const api=(p,o={})=>fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}${p}`,{cache:'no-store',...o,headers:{...H,...(o.headers||{})}});
+  const raw=p=>fetch(`https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch}/${p}?t=${Date.now()}`,{cache:'no-store'});
+  const files={},tags={},hold={},subs={};let timer=null,errCb=null,rawOnly=false;
+  let q=Promise.resolve();const serial=f=>{const p=q.then(f);q=p.catch(()=>{});return p};
+  const auth=r=>{if(r.status===401){onAuthFail();throw new Error('auth')}};
+  const emit=p=>(subs[p]||new Set()).forEach(f=>f());
+  async function load(path,force){
+    if(!force&&hold[path]>Date.now())return false;
+    const first=!files[path];
+    if(tok||!rawOnly){
+      const r=await api(`/contents/${path}?ref=${cfg.branch}`,{headers:(!force&&tags[path])?{'If-None-Match':tags[path]}:{}});
+      if(r.status===304)return false;
+      if(!tok&&(r.status===403||r.status===429)){rawOnly=true;return load(path,force)}
+      auth(r);
+      if(r.status===404){const ch=first||files[path].sha!==null;files[path]={sha:null,data:{}};tags[path]='';return ch}
+      if(!r.ok)throw new Error('load '+r.status);
+      tags[path]=r.headers.get('ETag')||'';const j=await r.json();const ch=first||files[path].sha!==j.sha;
+      files[path]={sha:j.sha,data:JSON.parse(dec64(j.content))};return ch;
+    }
+    const r=await raw(path);
+    if(r.status===404){files[path]={data:{},txt:''};return first}
+    if(!r.ok)throw new Error('load '+r.status);
+    const txt=await r.text();if(!first&&files[path].txt===txt)return false;
+    files[path]={data:JSON.parse(txt),txt};return true;
+  }
+  const refresh=(path,force)=>serial(()=>load(path,force)).then(ch=>{if(ch)emit(path)}).catch(e=>{if(errCb)errCb(e)});
+  function watch(path,cb){
+    (subs[path]=subs[path]||new Set()).add(cb);
+    if(files[path])cb();else refresh(path);
+    if(!timer){timer=setInterval(()=>{if(!document.hidden)Object.keys(subs).forEach(p=>{if(subs[p].size)refresh(p)})},tok?15000:90000);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)Object.keys(subs).forEach(p=>{if(subs[p].size)refresh(p)})})}
+    return()=>subs[path].delete(cb);
+  }
+  function put(path,id,mine,base){
+    return serial(async()=>{
+      for(let i=0;i<5;i++){
+        if(!files[path])await load(path,true);
+        const cur=files[path],rem=cur.data[id],v=rem===undefined?mine:merge3(base,mine,rem),nd={...cur.data,[id]:v};
+        const body={message:`${myName||'管理者'} 更新 ${path}`,content:enc64(JSON.stringify(nd,null,1)),branch:cfg.branch};if(cur.sha)body.sha=cur.sha;
+        const r=await api('/contents/'+path,{method:'PUT',body:JSON.stringify(body)});
+        if(r.ok){const j=await r.json();files[path]={sha:j.content.sha,data:nd};tags[path]='';hold[path]=Date.now()+8000;emit(path);return v}
+        auth(r);
+        if(r.status===409||r.status===422){await load(path,true);await new Promise(ok=>setTimeout(ok,400*(i+1)));continue}
+        throw new Error('put '+r.status);
+      }
+      throw new Error('conflict');
+    });
+  }
+  return {
+    watchEmployees(cb,err){errCb=err;return watch('employees.json',()=>cb(Object.entries(files['employees.json'].data).map(([id,v])=>({...v,id}))))},
+    watchPeriod(per,cb){const p=`reviews/${per}.json`;return watch(p,()=>cb(Object.values(files[p].data)))},
+    saveEmployee(id,v){return put('employees.json',id,v,undefined)},
+    saveReview(k,v,base){const [per,id]=k.split('__');return put(`reviews/${per}.json`,id,v,base)}
+  };
+}
+let myName='',ro=false;
+const TK='kpi-gh-session';
+function readTok(){for(const s of[localStorage,sessionStorage]){try{const v=JSON.parse(s.getItem(TK)||'null');if(v&&v.t)return v}catch(e){}}return null}
+function logout(msg){for(const s of[localStorage,sessionStorage]){try{s.removeItem(TK)}catch(e){}}try{sessionStorage.setItem('kpi-msg',msg||'')}catch(e){}location.reload()}
+function gate(cfg){
+  $('gX').onclick=()=>{$('gate').hidden=true};
+  return new Promise(done=>{
+    $('gate').hidden=false;try{const m=sessionStorage.getItem('kpi-msg');if(m){$('gE').textContent=m;sessionStorage.removeItem('kpi-msg')}}catch(e){}
+    try{$('gN').value=localStorage.getItem('kpi-name')||''}catch(e){}
+    ($('gN').value?$('gP'):$('gN')).focus();
+    $('gf').onsubmit=async ev=>{ev.preventDefault();$('gE').textContent='';$('gB').disabled=true;$('gB').textContent='验证中…';
+      try{
+        let t;try{t=await unlock(cfg,$('gP').value)}catch(e){throw new Error('密码不对，请再试一次')}
+        const r=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}`,{cache:'no-store',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}});
+        if(!r.ok)throw new Error(r.status===401?'密码正确，但数据令牌已失效，请联系管理员更新':'连不上数据仓库（'+r.status+'），请稍后再试');
+        const v={t,n:$('gN').value.trim()};try{localStorage.setItem('kpi-name',v.n);($('gR').checked?localStorage:sessionStorage).setItem(TK,JSON.stringify(v))}catch(e){}
+        $('gate').hidden=true;location.reload();
+      }catch(e){$('gE').textContent=e.message}
+      $('gB').disabled=false;$('gB').textContent='进入编辑';
+    };
+  });
+}
+
 /* ---------- state ---------- */
-let period=prevMonth(), view='sheet', emps=[], revs={}, cur=null, curR=null, dirty=false, saving=false, again=false, unsubP=null, editing=null, loaded={e:false,p:false};
+let period=prevMonth(), view='sheet', emps=[], revs={}, cur=null, curR=null, baseR=null, dirty=false, saving=false, again=false, unsubP=null, editing=null, loaded={e:false,p:false};
 try{const s=JSON.parse(localStorage.getItem('kpi-ui')||'{}');if(s.period)period=s.period;if(s.cur)cur=s.cur}catch(e){}
 const remember=()=>{try{localStorage.setItem('kpi-ui',JSON.stringify({period,cur}))}catch(e){}};
 const key=(p,id)=>p+'__'+id;
 const active=()=>emps.filter(e=>e.active!==false).sort((a,b)=>(a.order||0)-(b.order||0)||a.name.localeCompare(b.name,'zh'));
 const setSt=(t,err)=>{const s=$('st');s.textContent=t;s.classList.toggle('err',!!err)};
 
-/* ---------- sheet markup (built once) ---------- */
-const cell=(id,cls='',ph='',col='')=>`<td class="in ${cls}"><input id="${id}" inputmode="decimal" autocomplete="off" ${col?`data-col="${col}"`:''} placeholder="${ph}"></td>`;
-const ta=(id,ph='',attrs='')=>`<textarea id="${id}" rows="1" placeholder="${esc(ph)}" ${attrs}></textarea>`;
+/* ---------- form markup (built once per person view) ---------- */
+const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+const num_=(id,col,ph='')=>`<input id="${id}" inputmode="decimal" autocomplete="off" data-col="${col}" placeholder="${ph}">`;
+const ta=(id,ph='')=>`<textarea id="${id}" rows="1" placeholder="${esc(ph)}"></textarea>`;
+const stepBox=(n,title,sub,body)=>`<section class="stp" data-s="${n}"><button class="sth" type="button" data-open="${n}"><span class="no">${n+1}</span><span class="tt"><b>${title}</b><small>${sub}</small></span><span class="sv" id="v${n}"></span>${CHEV}</button><div class="stb"><div><div class="sin">${body}</div></div></div></section>`;
 function sheetHTML(){
-  let h=`<colgroup><col style="width:12.6%"><col style="width:19.5%"><col style="width:19.2%"><col style="width:11.9%"><col style="width:12%"><col style="width:11.7%"><col style="width:13.1%"></colgroup>`;
-  h+=`<tr><td colspan="7" class="t1">美术设计绩效考评表</td></tr><tr><td colspan="7" class="t2">一、基本信息</td></tr>`;
-  h+=`<tr><td class="hd">员工姓名</td><td class="hd">岗位名称</td><td class="hd">入职时间</td><td class="hd" colspan="2">考评周期</td><td class="hd" colspan="2">考评日期</td></tr>`;
-  h+=`<tr style="height:42px"><td class="in"><input id="bN" title="改名会同步到左侧名单"></td><td class="in"><input id="bP"></td><td class="in"><input id="bJ" type="date"></td><td colspan="2" id="bPer"></td><td colspan="2" class="in"><input id="bD" type="date"></td></tr>`;
-  h+=`<tr><td colspan="7" class="t2">二、考核总则</td></tr>`+RULES.map(r=>`<tr><td colspan="7" class="l">${esc(r)}</td></tr>`).join('');
-  h+=`<tr><td colspan="7" class="t2">三、主体考核部分（核心得分100分）</td></tr>`;
-  h+=`<tr style="height:52px"><td class="hd">考核维度</td><td class="hd">评估标准描述</td><td class="hd">满分分值</td><td class="hd">员工自评分\n（占比30%）</td><td class="hd">Leader评分\n（占比70%）</td><td class="hd">得分</td><td class="hd">备注</td></tr>`;
-  let i=0;CRIT.forEach(g=>g.rows.forEach((r,j)=>{h+=`<tr>${j===0?`<td rowspan="${g.rows.length}">${esc(g.dim)}</td>`:''}<td class="l">${esc(r[0])}</td><td>${r[1]}</td>${cell('s'+i,'','','s')}${cell('l'+i,'lead','',' l')}<td class="calc" id="f${i}"></td><td class="in">${ta('n'+i)}</td></tr>`;i++}));
-  h+=`<tr class="tot"><td colspan="3">得分</td><td class="calc" id="sD"></td><td class="calc" id="sE"></td><td class="calc" id="sF"></td><td></td></tr>`;
-  h+=`<tr class="gap"><td colspan="7"></td></tr><tr><td colspan="7" class="t2">四、其他部门满意度评分（100分）</td></tr>`;
-  h+=`<tr><td class="hd">评分部门</td><td class="hd">考核维度</td><td class="hd">评分标准描述</td><td class="hd">满分分值</td><td class="hd">其他部门评分</td><td class="hd" colspan="2">备注</td></tr>`;
-  DEPT.forEach((r,k)=>{h+=`<tr>${k===0?`<td rowspan="4" class="in"><input id="dN"></td><td rowspan="4" class="in"><input id="dDim"></td>`:''}<td class="l">${esc(r[0])}</td><td>${r[1]}</td>${cell('d'+k,'lead','','d')}<td colspan="2" class="in">${ta('dn'+k)}</td></tr>`});
-  h+=`<tr class="tot"><td colspan="3">得分</td><td>100</td><td class="calc" id="sDept"></td><td colspan="2"></td></tr>`;
-  h+=`<tr class="gap"><td colspan="7"></td></tr><tr><td colspan="7" class="t2">五、考核加减分项（正负20分）</td></tr>`;
-  h+=`<tr style="height:52px"><td class="hd">项目类型</td><td class="hd">认定标准</td><td class="hd">加分/减分规则</td><td class="hd">具体事项描述</td><td class="hd">员工自评分\n（占比30%）</td><td class="hd">Leader评分\n（占比70%）</td><td class="hd">得分</td></tr>`;
-  h+=`<tr><td>加分项目</td><td class="l">${esc(PLUS_STD)}</td><td>每项加2-8分\n上限20分</td><td class="in">${ta('pD','写明：项目名称+加分原因')}</td>${cell('pS','','0','ps')}${cell('pL','lead','0','pl')}<td class="calc" id="gP"></td></tr>`;
-  h+=`<tr><td>减分项目</td><td class="l">${esc(MINUS_STD)}</td><td>每项扣2-8分\n上限20分</td><td class="in">${ta('mD','需写明：项目名称+问题原因')}</td><td class="in"><div class="neg"><span>−</span><input id="mS" inputmode="decimal" autocomplete="off" placeholder="0" data-col="ps"></div></td><td class="in lead"><div class="neg"><span>−</span><input id="mL" inputmode="decimal" autocomplete="off" placeholder="0" data-col="pl"></div></td><td class="calc" id="gM"></td></tr>`;
-  h+=`<tr class="tot"><td colspan="4">得分</td><td colspan="2"></td><td class="calc" id="gS"></td></tr>`;
-  h+=`<tr class="gap"><td colspan="7"></td></tr><tr><td colspan="7" class="t2">六、考核总分统计</td></tr>`;
-  h+=`<tr><td class="hd">评分主体</td><td class="hd">得分</td><td class="hd">权重</td><td class="hd">加权得分</td><td class="hd" colspan="3">备注</td></tr>`;
-  [['主体考核部分','b38','90%','d38'],['其他部门满意度','b39','10%','d39'],['考核加减分项','b40','±20','d40']].forEach((r,k)=>{h+=`<tr><td>${r[0]}</td><td class="calc" id="${r[1]}"></td><td>${r[2]}</td><td class="calc" id="${r[3]}"></td><td colspan="3" class="in">${ta('tn'+k)}</td></tr>`});
-  h+=`<tr class="tot"><td>合计</td><td colspan="2">//</td><td class="calc" id="d41" style="font-size:15px"></td><td colspan="3" class="in">${ta('tn3')}</td></tr>`;
-  h+=`<tr><td>评分等级</td><td colspan="6" class="l gr" id="gr"></td></tr>`;
-  h+=`<tr><td>月度考评结论</td><td colspan="6" class="l cc" id="cc"></td></tr>`;
-  return `<table class="sh">${h}</table>`;
+  let k=0,i=0,b1='';
+  CRIT.forEach((g,gi)=>{const [nm,pt]=g.dim.split('\n');b1+=`<div class="gh an" style="--i:${k++}"><b>${esc(nm)}</b><span>${esc(pt.replace(/[（）()]/g,''))}</span><em id="g${gi}"></em></div>`;
+    g.rows.forEach(r=>{const [t,d]=r[0].split('：');
+      b1+=`<div class="row an" style="--i:${k++}"><div class="rq"><b>${esc(t)}</b><span>${esc(d||'')}</span><button type="button" class="nt">＋ 备注</button>${ta('n'+i,'备注')}</div><div class="sc"><label class="f">自评${num_('s'+i,'s')}</label><label class="f lead">Leader${num_('l'+i,'l')}</label><div class="f out">得分<b id="f${i}"></b></div><em>满分 ${r[1]}</em></div><i class="meter" id="m${i}"></i></div>`;i++})});
+  b1+=`<div class="stf"><span>自评合计<b id="sD"></b></span><span>Leader 合计<b id="sE"></b></span><span class="k">得分<b id="sF"></b></span><button type="button" class="next" data-open="1">下一步：部门满意度 →</button></div>`;
+  let b2=`<div class="dept an" style="--i:0"><label>评分部门<input id="dN"></label><label>考核维度<input id="dDim"></label></div>`;
+  DEPT.forEach((r,j)=>{b2+=`<div class="row an" style="--i:${j+1}"><div class="rq"><b>${esc(r[0])}</b><button type="button" class="nt">＋ 备注</button>${ta('dn'+j,'备注（如评分人）')}</div><div class="sc"><label class="f lead">部门评分${num_('d'+j,'d')}</label><em>满分 ${r[1]}</em></div><i class="meter" id="dm${j}"></i></div>`});
+  b2+=`<div class="stf"><span class="k">满意度得分<b id="sDept"></b></span><span>满分<b>100</b></span><button type="button" class="next" data-open="2">下一步：加减分 →</button></div>`;
+  const li=t=>t.split('\n').map(x=>`<li>${esc(x.replace(/^\d\./,''))}</li>`).join('');
+  let b3=`<div class="adj"><div class="ac plus an" style="--i:0"><h4>加分项目<small>每项加 2–8 分，上限 20 分</small></h4><ol>${li(PLUS_STD)}</ol>${ta('pD','写明：项目名称＋加分原因')}<div class="sc"><label class="f">自评${num_('pS','ps','0')}</label><label class="f lead">Leader${num_('pL','pl','0')}</label><div class="f out">得分<b id="gP"></b></div></div></div>
+  <div class="ac minus an" style="--i:1"><h4>减分项目<small>每项扣 2–8 分，上限 20 分</small></h4><ol>${li(MINUS_STD)}</ol>${ta('mD','需写明：项目名称＋问题原因')}<div class="sc"><label class="f">自评<span class="neg"><span>−</span>${num_('mS','ps','0')}</span></label><label class="f lead">Leader<span class="neg"><span>−</span>${num_('mL','pl','0')}</span></label><div class="f out">得分<b id="gM"></b></div></div></div></div>
+  <div class="stf"><span class="k">加减分合计<b id="gS"></b></span><span>范围<b>±20</b></span><button type="button" class="next" data-open="3">下一步：看总分 →</button></div>`;
+  const bk=(t,w,b,d,n,x)=>`<div class="bk an" style="--i:${x}"><span>${t}<small>权重 ${w}</small></span><span class="eq"><b id="${b}"></b> → <b id="${d}"></b></span>${ta(n,'备注')}</div>`;
+  let b4=`<div class="res"><div class="big an" style="--i:0"><span>综合得分</span><b id="d41"></b><div class="gl"><i id="gL"></i><span id="gC"></span></div></div><div class="brk">${bk('主体考核部分','90%','b38','d38','tn0',1)}${bk('其他部门满意度','10%','b39','d39','tn1',2)}${bk('考核加减分项','±20','b40','d40','tn2',3)}<div class="bk an" style="--i:4"><span>合计备注</span>${ta('tn3','可选')}</div></div></div>
+  <div class="gr an" style="--i:5" id="gr"></div><div class="cc an" style="--i:6" id="cc"></div><label class="rd an" style="--i:7">考评日期<input id="bD" type="date"></label>`;
+  return stepBox(0,'主体考核','核心得分 100 分 · 自评 30% ＋ Leader 70%',b1)+stepBox(1,'其他部门满意度','100 分 · 计入总分 10%',b2)+stepBox(2,'考核加减分项','可选 · 有加减分事项时填写',b3)+stepBox(3,'考核总分','自动汇总 · 评分等级与绩效系数',b4);
 }
+let openS=0,autoS=true;
+function openStep(n,scroll){openS=n;document.querySelectorAll('.stp').forEach(x=>x.classList.toggle('open',+x.dataset.s===n));
+  if(scroll){const h=document.querySelector(`.stp[data-s="${n}"]`);if(h)setTimeout(()=>h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'}),60)}}
+function pickStep(r){if(r.leader.some(v=>v===null||v===''))return 0;if(r.dept.some(v=>v===null||v===''))return 1;return 3}
+const tws=new WeakMap();
+function tween(el,to){const from=tws.get(el);tws.set(el,to);if(from===undefined||from===to||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(to);return}
+  const t0=performance.now(),d=480;const f=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1&&tws.get(el)===to)requestAnimationFrame(f)};requestAnimationFrame(f)}
 
 /* ---------- render ---------- */
+let introL=true;
 function renderList(){
   const q=$('q').value.trim(), a=active(), done=a.filter(e=>revs[e.id]&&calc(norm(revs[e.id])).state===2).length;
-  $('cnt').textContent=a.length?`本月已评 ${done} / ${a.length} 人`:'';
-  $('pl').innerHTML=a.filter(e=>!q||e.name.includes(q)).map(e=>{
+  $('cnt').textContent=a.length?`已评 ${done} / ${a.length}`:'';
+  $('pl').innerHTML=a.filter(e=>!q||e.name.includes(q)).map((e,ix)=>{
     const r=revs[e.id],c=r?calc(norm(r)):null,s=c?c.state:0;
-    return `<button class="pi" data-id="${esc(e.id)}" aria-current="${e.id===cur&&view==='sheet'}"><b><span class="dot ${['','p','d'][s]}"></span>${esc(e.name)}</b><small>${esc(e.position||'')} · ${['待评','评分中','已评'][s]}</small><span class="sc">${c&&s?fmt(c.total):''}</span></button>`}).join('');
+    return `<button class="pi" style="--i:${ix}" data-id="${esc(e.id)}" aria-current="${e.id===cur&&view==='sheet'}"><b>${esc(e.name)}</b><small><span class="dot ${['','p','d'][s]}"></span>${['待评','评分中','已评'][s]}${c&&s?' · <span class="n">'+fmt(c.total)+'</span>':''}</small></button>`}).join('');
+  if(introL&&a.length){introL=false;$('pl').classList.add('intro');setTimeout(()=>$('pl').classList.remove('intro'),1600)}
   const ar=emps.filter(e=>e.active===false);$('arch').hidden=!ar.length;
   $('archL').innerHTML=ar.map(e=>`<button data-re="${esc(e.id)}">恢复 ${esc(e.name)}</button>`).join('');
 }
@@ -258,43 +513,56 @@ function renderMain(){
   if(!a.length){m.innerHTML='<div class="empty"><h2>还没有员工</h2><p>先添加需要考评的员工，之后每个月在这里切换人名打分。</p><button class="btn pri" id="e0">＋ 添加员工</button></div>';$('e0').onclick=()=>openEmp();return}
   if(view==='sum'){renderSum();return}
   if(!a.some(e=>e.id===cur))cur=a[0].id;
-  if(!$('sheet')){m.innerHTML=`<div class="bar"><h2 id="ttl"></h2><button class="btn" id="prv">‹ 上一位</button><button class="btn" id="nxt">下一位 ›</button><button class="btn" id="edE">编辑员工</button><div class="meta" id="meta"></div></div><div class="scroll"><div class="paper" id="sheet">${sheetHTML()}</div></div><div class="legend"><span><i style="background:var(--fill)"></i>Leader 填写</span><span><i style="background:#f3f6fa"></i>自动计算</span><span>分数超出满分会标红；回车跳到同列下一格</span></div>`;bindSheet()}
+  if(!$('sheet')){autoS=true;m.innerHTML=`<div class="bar"><h2 id="ttl"></h2><div class="chips"><span class="chip" id="cP"></span><span class="chip" id="cPer"></span><span class="chip dk" id="cT"></span></div><div class="nav"><button class="cb" id="prv" aria-label="上一位"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="cb" id="nxt" aria-label="下一位"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="pbtn" id="edE">编辑员工</button></div><div class="meta"><div class="prog"><i id="pg"></i></div><span id="pgt"></span><span id="meta"></span></div></div><details class="rules"><summary>考核总则 · 规则说明</summary><ol>${RULES.map(r=>`<li>${esc(r.replace(/^\d\.\s?/,''))}</li>`).join('')}</ol></details><div id="sheet">${sheetHTML()}</div><p class="hint">荧光黄是 Leader 要填的格子；回车跳到下一项，分数超出满分会标红。</p>`;bindSheet()}
   fillSheet();
 }
 function fillSheet(){
   const e=emps.find(x=>x.id===cur);if(!e)return;
-  curR=norm(revs[cur],cur,period);
-  $('ttl').textContent=`${e.name} · ${period.replace('-','年')}月`;
+  curR=norm(revs[cur],cur,period);baseR=clone(curR);
+  $('ttl').textContent=e.name;$('cP').textContent=e.position||'未填岗位';$('cPer').textContent=periodText(period);
   const set=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el)el.value=(v===null||v===undefined)?'':v};
-  set('bN',e.name);set('bP',e.position||'');set('bJ',e.joinDate||'');$('bPer').textContent=periodText(period);set('bD',curR.reviewDate);
+  set('bD',curR.reviewDate);
   for(let i=0;i<7;i++){set('s'+i,curR.self[i]);set('l'+i,curR.leader[i]);set('n'+i,curR.note[i])}
   set('dN',curR.deptName);set('dDim',curR.deptDim);
   for(let k=0;k<4;k++){set('d'+k,curR.dept[k]);set('dn'+k,curR.deptNote[k])}
   set('pD',curR.plus.desc);set('pS',curR.plus.self);set('pL',curR.plus.leader);set('mD',curR.minus.desc);set('mS',curR.minus.self);set('mL',curR.minus.leader);
   for(let k=0;k<4;k++)set('tn'+k,curR.totNote[k]);
-  document.querySelectorAll('#sheet input,#sheet textarea').forEach(el=>{el.disabled=!loaded.p;validate(el)});
+  document.querySelectorAll('#sheet input,#sheet textarea').forEach(el=>{el.disabled=!loaded.p||ro;validate(el)});
+  document.querySelectorAll('#sheet .rq').forEach(q=>{const t=q.querySelector('textarea');q.classList.toggle('has',!!t.value||document.activeElement===t)});
+  if(autoS&&loaded.p){autoS=false;openStep(pickStep(curR))}
   recalc();showMeta();
 }
 async function showMeta(){
   const m=$('meta');if(!m)return;
   if(!curR.updatedAt){m.textContent='本月还没有人改过这张表';return}
-  let who='';if(users&&curR.updatedBy){try{const p=await users.profiles([curR.updatedBy]);who=(p[curR.updatedBy]&&p[curR.updatedBy].name)||''}catch(e){}}
+  let who=curR.updatedByName||'';if(!who&&users&&curR.updatedBy){try{const p=await users.profiles([curR.updatedBy]);who=(p[curR.updatedBy]&&p[curR.updatedBy].name)||''}catch(e){}}
   const d=new Date(curR.updatedAt);m.textContent=`最后修改：${who?who+' · ':''}${d.getMonth()+1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 function recalc(){
-  const c=calc(curR),T=(id,v)=>{$(id).textContent=v};
-  c.f.forEach((v,i)=>T('f'+i,fmt(v)));T('sD',fmt(c.sD));T('sE',fmt(c.sE));T('sF',fmt(c.sF));T('sDept',fmt(c.dept));
-  T('gP',fmt(c.gp));T('gM',fmt(c.gm));T('gS',fmt(c.adj));T('b38',fmt(c.sF));T('b39',fmt(c.dept));T('b40',fmt(c.adj));T('d38',fmt(c.d38));T('d39',fmt(c.d39));T('d40',fmt(c.adj));T('d41',fmt(c.total));
-  $('gr').innerHTML=GRADES.map((g,i)=>`<span class="${i===c.gi&&c.state?'on':''}">${i===c.gi&&c.state?'■':'□'}${g[2]}</span>`).join('');
-  $('cc').innerHTML=CONC.map((t,i)=>`<div class="${i===c.gi&&c.state?'on':''}">${esc(t)}</div>`).join('');
+  const c=calc(curR),T=(id,v)=>{const el=$(id);if(el)el.textContent=v};
+  c.f.forEach((v,i)=>{T('f'+i,fmt(v));$('m'+i).style.width=Math.min(100,v/MAX[i]*100)+'%'});
+  let o=0;CRIT.forEach((g,gi)=>{const n=g.rows.length;T('g'+gi,fmt(c.f.slice(o,o+n).reduce((a,v)=>a+v,0))+' / '+g.rows.reduce((a,r)=>a+r[1],0));o+=n});
+  T('sD',fmt(c.sD));T('sE',fmt(c.sE));tween($('sF'),c.sF);tween($('sDept'),c.dept);
+  curR.dept.forEach((v,k)=>{$('dm'+k).style.width=Math.min(100,num(v)/25*100)+'%'});
+  T('gP',fmt(c.gp));T('gM',fmt(c.gm));tween($('gS'),c.adj);T('b38',fmt(c.sF));T('b39',fmt(c.dept));T('b40',fmt(c.adj));T('d38',fmt(c.d38));T('d39',fmt(c.d39));T('d40',fmt(c.adj));tween($('d41'),c.total);
+  const on=i=>i===c.gi&&c.state;
+  $('gr').innerHTML=GRADES.map((g,i)=>`<span class="${on(i)?'on':''}">${g[2]}</span>`).join('');
+  $('cc').innerHTML=CONC.map((t,i)=>`<div class="${on(i)?'on':''}">${esc(t)}</div>`).join('');
+  $('gL').textContent=c.state?c.grade:'—';$('gC').textContent=c.state?`${c.grade} 等级 · 绩效系数 ${c.coef.toFixed(1)}`:'Leader 还没打分';
+  $('cT').innerHTML=c.state?`总分<b>${fmt(c.total)}</b> · ${c.grade} 等级`:'Leader 未评分';
+  const lf=curR.leader.filter(v=>v!==null&&v!=='').length,df=curR.dept.filter(v=>v!==null&&v!=='').length;
+  $('pg').style.width=((lf+df)/11*100)+'%';$('pgt').textContent=`Leader 已填 ${lf}/7 · 部门评分 ${df}/4`;
+  $('v0').innerHTML=`${fmt(c.sF)}<small>/100</small>`;$('v1').innerHTML=`${fmt(c.dept)}<small>/100</small>`;$('v2').textContent=(c.adj>0?'+':'')+fmt(c.adj);$('v3').innerHTML=c.state?`${fmt(c.total)}<small>${c.grade}</small>`:'—';
+  const dn=[lf===7,df===4,!!(curR.plus.leader||curR.minus.leader||curR.plus.desc||curR.minus.desc),c.state===2&&df===4];
+  document.querySelectorAll('.stp').forEach(x=>x.classList.toggle('done',dn[+x.dataset.s]));
 }
 function renderSum(){
   const a=active(),rows=a.map(e=>({e,r:norm(revs[e.id],e.id,period)})).map(x=>({...x,c:calc(x.r)}));
   const done=rows.filter(x=>x.c.state===2),avg=done.length?done.reduce((s,x)=>s+x.c.total,0)/done.length:0;
-  $('main').innerHTML=`<div class="sum"><div class="bar" style="max-width:none"><h2>${period.replace('-','年')}月考评汇总</h2></div>
+  const intro=!$('main').querySelector('.sum');$('main').innerHTML=`<div class="sum${intro?' intro':''}"><div class="bar" style="max-width:none"><h2>本月汇总</h2></div>
   <div class="kp"><div><b>${done.length} / ${a.length}</b>Leader 已评完</div><div><b>${done.length?fmt(avg):'—'}</b>已评人员平均分</div><div><b>${done.filter(x=>x.c.grade==='A').length}</b>A 等级人数</div></div>
   <div class="scroll"><table class="st2"><thead><tr><th>姓名</th><th>岗位</th><th>自评合计</th><th>Leader合计</th><th>主体得分</th><th>满意度</th><th>加减分</th><th>总分</th><th>等级</th><th>绩效系数</th><th>状态</th></tr></thead><tbody>${
-  rows.map(({e,c})=>`<tr class="rw" data-id="${esc(e.id)}"><td>${esc(e.name)}</td><td>${esc(e.position||'')}</td><td>${fmt(c.sD)}</td><td>${c.state?fmt(c.sE):'—'}</td><td>${fmt(c.sF)}</td><td>${fmt(c.dept)}</td><td>${fmt(c.adj)}</td><td><b>${c.state?fmt(c.total):'—'}</b></td><td>${c.state?`<span class="gb">${c.grade}</span>`:'—'}</td><td>${c.state?c.coef.toFixed(1):'—'}</td><td><span class="dot ${['','p','d'][c.state]}"></span>${['待评','评分中','已评'][c.state]}</td></tr>`).join('')}</tbody></table></div></div>`;
+  rows.map(({e,c},ix)=>`<tr class="rw" style="--i:${ix}" data-id="${esc(e.id)}"><td>${esc(e.name)}</td><td>${esc(e.position||'')}</td><td>${fmt(c.sD)}</td><td>${c.state?fmt(c.sE):'—'}</td><td>${fmt(c.sF)}</td><td>${fmt(c.dept)}</td><td>${fmt(c.adj)}</td><td><b>${c.state?fmt(c.total):'—'}</b></td><td>${c.state?`<span class="gb">${c.grade}</span>`:'—'}</td><td>${c.state?c.coef.toFixed(1):'—'}</td><td><span class="dot ${['','p','d'][c.state]}"></span>${['待评','评分中','已评'][c.state]}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 const render=()=>{renderList();renderMain()};
 
@@ -318,14 +586,17 @@ function readField(el){
   revs[cur]=r;recalc();renderList();queueSave();
 }
 let empT=null;
-function saveEmpField(id,v){const e=emps.find(x=>x.id===cur);if(!e)return;if(id==='bN'){if(!v.trim())return;e.name=v.trim();$('ttl').textContent=`${e.name} · ${period.replace('-','年')}月`}if(id==='bP')e.position=v;if(id==='bJ')e.joinDate=v;renderList();clearTimeout(empT);const snap={...e};delete snap.id;empT=setTimeout(()=>store.saveEmployee(e.id,snap).catch(()=>setSt('保存失败',true)),600)}
+function saveEmpField(id,v){const e=emps.find(x=>x.id===cur);if(!e)return;if(id==='bN'){if(!v.trim())return;e.name=v.trim();$('ttl').textContent=e.name}if(id==='bP')$('cP').textContent=v||'未填岗位';if(id==='bP')e.position=v;if(id==='bJ')e.joinDate=v;renderList();clearTimeout(empT);const snap={...e};delete snap.id;empT=setTimeout(()=>store.saveEmployee(e.id,snap).catch(()=>setSt('保存失败',true)),600)}
 let saveT=null;
 function queueSave(){dirty=true;setSt('未保存…');clearTimeout(saveT);saveT=setTimeout(flush,600)}
 async function flush(){
   if(saving){again=true;return}
   if(!dirty)return;
-  saving=true;dirty=false;const r={...curR,period,empId:cur,updatedBy:me,updatedAt:Date.now()};curR.updatedAt=r.updatedAt;curR.updatedBy=me;setSt('保存中…');
-  try{await store.saveReview(key(period,cur),JSON.parse(JSON.stringify(r)));const d=new Date();setSt(`已保存 ${pad(d.getHours())}:${pad(d.getMinutes())}`);showMeta()}
+  saving=true;dirty=false;const r=clone({...curR,period,empId:cur,updatedBy:me,updatedByName:myName,updatedAt:Date.now()});Object.assign(curR,{updatedAt:r.updatedAt,updatedBy:me,updatedByName:myName});setSt('保存中…');
+  const who=cur;
+  try{const m=await store.saveReview(key(period,who),r,baseR);
+    if(m&&who===cur){baseR=clone(m);if(dirty){curR=merge3(r,curR,m);revs[cur]=curR}else{revs[cur]=m;fillSheet()}}
+    const d=new Date();setSt(`已保存 ${pad(d.getHours())}:${pad(d.getMinutes())}`);showMeta()}
   catch(e){dirty=true;setSt('保存失败，稍后自动重试',true);setTimeout(flush,4000)}
   saving=false;if(again){again=false;flush()}
 }
@@ -334,9 +605,11 @@ function bindSheet(){
   sh.addEventListener('input',ev=>{const el=ev.target;if(!el.id)return;validate(el);readField(el)});
   sh.addEventListener('focusout',ev=>{const el=ev.target;if(el.tagName==='INPUT'&&limitOf(el.id)!==null&&el.classList.contains('bad')){const lim=limitOf(el.id),n=+el.value;if(!isNaN(n)){el.value=Math.max(0,Math.min(lim,n));validate(el);readField(el)}}});
   sh.addEventListener('keydown',ev=>{const el=ev.target;if(ev.key!=='Enter'||el.tagName!=='INPUT'||!el.dataset.col)return;ev.preventDefault();const all=[...sh.querySelectorAll(`input[data-col="${el.dataset.col}"]`)];const n=all[all.indexOf(el)+1];if(n){n.focus();n.select()}else el.blur()});
+  sh.addEventListener('click',ev=>{const b=ev.target.closest('[data-open]');if(b){const n=+b.dataset.open;openStep(b.classList.contains('sth')&&openS===n?-1:n,!b.classList.contains('sth'));return}
+    const nt=ev.target.closest('.nt');if(nt){const q=nt.closest('.rq');q.classList.add('has');q.querySelector('textarea').focus()}});
   $('prv').onclick=()=>step(-1);$('nxt').onclick=()=>step(1);$('edE').onclick=()=>openEmp(emps.find(e=>e.id===cur));
 }
-async function go(id){if(dirty){clearTimeout(saveT);await flush()}cur=id;view='sheet';remember();setView();render()}
+async function go(id){if(dirty){clearTimeout(saveT);await flush()}const sw=id!==cur||view!=='sheet';cur=id;view='sheet';remember();setView();if(sw)autoS=true;render();const m=$('main');if(sw&&m){m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap')}}
 function step(d){const a=active(),i=a.findIndex(e=>e.id===cur);const n=a[(i+d+a.length)%a.length];if(n)go(n.id)}
 function setView(){$('vS').setAttribute('aria-pressed',view==='sheet');$('vT').setAttribute('aria-pressed',view==='sum');$('xOne').hidden=view!=='sheet'||noDL}
 
@@ -348,7 +621,9 @@ function watchPeriod(){
     if(view==='sum')renderSum();else if($('sheet')&&!dirty)fillSheet();else if(!$('sheet'))renderMain()},
    ()=>setSt('读取失败，请刷新',true));
 }
-async function setPeriod(p){if(!p)return;if(dirty){clearTimeout(saveT);await flush()}period=p;$('pm').value=p;remember();watchPeriod();if($('sheet'))fillSheet()}
+async function setPeriod(p){if(!p)return;if(dirty){clearTimeout(saveT);await flush()}period=p;$('pm').value=p;updMon();autoS=true;remember();watchPeriod();if($('sheet'))fillSheet()}
+const CNM=['一','二','三','四','五','六','七','八','九','十','十一','十二'];
+function updMon(){const [y,m]=period.split('-');$('monT').innerHTML=`${CNM[+m-1]}月<small>${y}</small>`}
 const shift=d=>{const [y,m]=period.split('-').map(Number);const t=new Date(y,m-1+d,1);setPeriod(t.getFullYear()+'-'+pad(t.getMonth()+1))};
 
 /* ---------- employees dialog ---------- */
@@ -426,7 +701,7 @@ async function exportXL(all){
 }
 
 /* ---------- wiring ---------- */
-$('pm').value=period;$('pm').onchange=ev=>setPeriod(ev.target.value);$('pp').onclick=()=>shift(-1);$('pn').onclick=()=>shift(1);
+$('pm').value=period;updMon();$('pm').onchange=ev=>setPeriod(ev.target.value);$('pp').onclick=()=>shift(-1);$('pn').onclick=()=>shift(1);
 $('vS').onclick=()=>{view='sheet';setView();render()};$('vT').onclick=()=>{view='sum';setView();render()};
 $('q').oninput=renderList;$('addE').onclick=()=>openEmp();
 $('pl').addEventListener('click',ev=>{const b=ev.target.closest('.pi');if(b)go(b.dataset.id)});
@@ -442,10 +717,17 @@ async function start(){
     claude.use('user').then(async u=>{users=u;if(u){try{me=await u.id()||''}catch(e){}}});
     claude.use('downloads').then(d=>{dl=d;if(!d){noDL=true;$('xOne').hidden=true;$('xAll').hidden=true}});
   }
-  store=db?dbStore(db):localStore();$('loc').hidden=!!db;
-  if(db)$('loc').textContent='';
+  let cfg=null;
+  if(!window.claude){try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok)cfg=await r.json()}catch(e){}}
+  if(db)store=dbStore(db);
+  else if(cfg){const v=readTok();
+    if(v){myName=v.n||'';store=ghStore(cfg,v.t,()=>logout('登录已失效，请重新输入密码'));$('lo').hidden=false;$('lo').onclick=()=>logout('')}
+    else{ro=true;store=ghStore(cfg,null,()=>{});$('li').hidden=false;$('li').onclick=()=>gate(cfg);document.body.classList.add('ro');
+      try{if(sessionStorage.getItem('kpi-msg'))gate(cfg)}catch(e){}}}
+  else store=localStore();
+  $('loc').hidden=!!(db||cfg);
   const to=setTimeout(()=>{if(!loaded.e)setSt('加载较慢，请检查网络',true)},10000);
-  store.watchEmployees(list=>{clearTimeout(to);loaded.e=true;emps=list;setSt(dirty?'未保存…':'已同步');render()},()=>{clearTimeout(to);setSt('读取失败，请刷新',true)});
+  store.watchEmployees(list=>{clearTimeout(to);loaded.e=true;emps=list;setSt(ro?'只读模式':dirty?'未保存…':'已同步');render()},()=>{clearTimeout(to);setSt('读取失败，请刷新',true)});
   watchPeriod();setView();
 }
 start();
