@@ -27,40 +27,49 @@ button{cursor:pointer}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .star{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.2}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.frame{display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-areas:"ppl ttl" "ppl main";gap:12px;max-width:1560px;margin:0 auto;align-items:start}
+.frame{display:flex;flex-direction:column;gap:12px;max-width:1120px;margin:0 auto}
 .pan{border-radius:34px}
-/* people */
-.pb{grid-area:ppl;background:var(--blue);color:#fff;padding:24px 22px;display:flex;flex-direction:column;gap:12px;position:sticky;top:12px;max-height:calc(100vh - 24px)}
-.pb h3{margin:0;font:900 26px/1.1 var(--zh);display:flex;align-items:baseline;gap:10px}
-.pb h3 span{font:600 13px var(--zh);opacity:.75}
-.pb input{width:100%;height:44px;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;background:none;color:#fff;padding:0 18px;font-size:16px}
-.pb input::placeholder{color:rgba(255,255,255,.6)}
-.plist{display:flex;flex-direction:column;gap:4px;overflow:auto;padding:4px 2px;margin:0 -2px;scrollbar-width:thin}
-.pi{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px solid #fff;border-radius:50%;background:none;color:#fff;min-height:64px;padding:6px 26px;transition:background .15s,color .15s}
-.pi b{font:700 18px/1.2 var(--zh)}
-.pi small{font-size:12px;opacity:.8;display:flex;align-items:center;gap:6px}
+/* people rail: slim, opens on hover */
+.rail{position:fixed;z-index:20;left:14px;top:max(14px,calc(50vh - 240px));width:68px;max-height:calc(100vh - 28px);background:var(--blue);color:#fff;border-radius:34px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow:hidden;transition:width .38s cubic-bezier(.2,.7,.2,1),box-shadow .38s;animation:railIn .7s cubic-bezier(.2,.7,.2,1) .45s both}
+@keyframes railIn{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+.rail:hover,.rail:focus-within{width:236px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.pi{flex:none;display:flex;align-items:center;gap:12px;border:0;background:none;color:#fff;padding:0;width:100%;min-height:44px;text-align:start;border-radius:999px;transition:background .2s}
 .pi:hover{background:rgba(255,255,255,.12)}
-.pi[aria-current=true]{background:#fff;color:var(--blue)}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}
-.dot.p{background:#ffc21a}.dot.d{background:var(--lime)}
-.pi[aria-current=true] .dot{box-shadow:0 0 0 1.5px var(--blue)}
-.add{flex:none;border:1.5px dashed rgba(255,255,255,.6);border-radius:999px;background:none;color:#fff;min-height:48px;font-weight:600}
-.add:hover{background:rgba(255,255,255,.1)}
-details.arch{font-size:13px;opacity:.85}
-details.arch summary{cursor:pointer;padding:4px 6px}
-details.arch button{display:block;border:0;background:none;color:#fff;padding:6px;text-align:start;width:100%;text-decoration:underline}
-.pb .star{align-self:center;margin-top:auto;flex:none}
+.av{flex:none;position:relative;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.65);display:grid;place-items:center;font:900 17px var(--zh);transition:background .2s,color .2s,border-color .2s}
+.pi[aria-current=true] .av{background:var(--lime);border-color:var(--lime);color:var(--k)}
+.av .dot{position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;border:2.5px solid var(--blue);background:#9aa6ff}
+.dot.p{background:#ffc21a!important}.dot.d{background:var(--lime)!important}
+.pi[aria-current=true] .av .dot.d{background:#fff!important}
+.pn{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap;opacity:0;transform:translateX(-10px);transition:opacity .2s,transform .2s}
+.pn b{font-size:15px;font-weight:700}.pn small{font-size:12px;opacity:.75}
+.rail:hover .pn,.rail:focus-within .pn{opacity:1;transform:none;transition:opacity .3s,transform .3s;transition-delay:calc(.1s + var(--i,0)*28ms)}
+.rh{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:2px}
+.rh .av{border:0;background:rgba(255,255,255,.16);font:800 13px var(--num);font-stretch:112%}
+.srch{cursor:text}.srch .av{border-color:rgba(255,255,255,.35)}
+.srch input{flex:1;width:0;height:40px;border:0;border-bottom:1.5px solid rgba(255,255,255,.5);background:none;color:#fff;padding:0 4px;font-size:16px;opacity:0;transition:opacity .2s}
+.srch input::placeholder{color:rgba(255,255,255,.6)}
+.rail:hover .srch input,.rail:focus-within .srch input{opacity:1;transition-delay:.1s}
+.srch input:focus{outline:none;border-color:var(--lime)}
+.plist{display:flex;flex-direction:column;gap:6px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;flex:0 1 auto;padding:2px 0}
+.plist::-webkit-scrollbar{display:none}
+.add .av{border-style:dashed;font:400 22px var(--zh)}
+details.arch{display:none;font-size:13px;padding:2px 6px}
+.rail:hover details.arch:not([hidden]),.rail:focus-within details.arch:not([hidden]){display:block}
+details.arch summary{cursor:pointer;white-space:nowrap}
+details.arch button{display:block;border:0;background:none;color:#fff;padding:4px 0;text-align:start;text-decoration:underline;white-space:nowrap}
+@keyframes pop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+.plist.intro .av{animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(.75s + var(--i,0)*70ms)}
 /* title */
-.pw{grid-area:ttl;background:#f3f3f1;padding:28px 30px 24px;display:grid;justify-items:center;text-align:center;gap:6px;position:relative}
-.pw h1{margin:0;font:900 clamp(30px,3.8vw,58px)/1.05 var(--zh);letter-spacing:.01em}
-.pw p{margin:0;font:600 clamp(15px,1.5vw,20px) var(--zh)}
-.pw .star{margin:4px 0}
-.acct{position:absolute;top:18px;right:18px;display:flex;gap:8px;align-items:center}
+.pw{background:#f3f3f1;padding:18px 22px 18px 28px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.pw h1{margin:0;font:900 clamp(24px,2.6vw,36px)/1.1 var(--zh)}
+.pw p{margin:0;font:600 15px var(--zh);color:#55554f}
+.pw .star{width:20px;height:20px}
+.acct{margin-left:auto;display:flex;gap:8px;align-items:center}
 .st{font-size:13px;color:var(--mut);background:#fff;border-radius:999px;padding:6px 14px}
 .st.err{color:var(--red)}
 .pbtn{border:0;background:var(--k);color:#fff;border-radius:999px;padding:0 18px;min-height:40px;font-weight:600}
 .pbtn.l{background:#fff;color:var(--k)}
-.note{margin:8px auto 0;font-size:13px;color:#7a4a00;background:#fff2cc;border-radius:999px;padding:6px 16px}
+.note{width:100%;font-size:13px;color:#7a4a00;background:#fff2cc;border-radius:999px;padding:6px 16px;margin:0}
 /* main lime */
 .pm{grid-area:main;background:var(--lime);padding:22px}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 4px 18px}
@@ -224,45 +233,46 @@ dialog input,.gate input[type=text],.gate input[type=password]{display:block;wid
 .ro #addE,.ro #edE,.ro #e0,.ro details.arch,.ro .nt,.ro .hint{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:1000px){
-.frame{grid-template-columns:minmax(0,1fr);grid-template-areas:"ttl" "ppl" "main"}
-.pb{position:static;max-height:none;padding:16px;flex-direction:row;flex-wrap:wrap;align-items:center;border-radius:28px}
-.pb h3{width:100%}.pb>input,.pb .star,details.arch{display:none}
-.plist{flex-direction:row;overflow-x:auto;flex:1 1 0;gap:6px}
-.pi{min-height:56px;padding:4px 22px}
-.add{padding:0 16px}
-.acct{position:static;margin-top:8px;flex-wrap:wrap;justify-content:center}
+@media(min-width:761px){body{padding-left:96px;padding-right:96px}}
+@media(min-width:761px) and (max-width:1100px){body{padding-right:14px}}
+@media(max-width:760px){
+body{padding:8px 8px 92px}
+.rail{top:auto;bottom:10px;left:10px;right:10px;width:auto;flex-direction:row;align-items:center;border-radius:999px;padding:8px;animation-name:railUp}
+.rail:hover,.rail:focus-within{width:auto}
+@keyframes railUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.rh .pn,.pi .pn,.srch,details.arch{display:none!important}
+.plist{flex-direction:row;overflow-x:auto;flex:1 1 0}
+.pi{width:auto}
+.acct{margin-left:0}
 .xp{margin-left:0}
 }
 @media(max-width:600px){
-body{padding:8px}.pan{border-radius:26px}.pm{padding:14px}.card{padding:18px 12px 24px;border-radius:22px}
-.mon{width:100%}.seg button{padding:0 16px}.xp button{height:48px;padding:0 14px;font-size:13px}.mpick{height:48px}.cb{width:48px;height:48px}
-.sh .t2{padding-left:14px}
+.pan{border-radius:26px}.pm{padding:14px}.card{padding:18px 12px 24px;border-radius:22px}
+.mon{width:100%}.seg button{padding:0 16px}.xp button{height:48px;padding:0 14px;font-size:13px}.cb{width:48px;height:48px}
 }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><symbol id="star" viewBox="0 0 24 24"><path d="M12 1C12.6 8.2 15.8 11.4 23 12 15.8 12.6 12.6 15.8 12 23 11.4 15.8 8.2 12.6 1 12 8.2 11.4 11.4 8.2 12 1Z"/></symbol></svg>
+<aside class="rail" id="rail" aria-label="员工切换">
+  <div class="rh"><span class="av" id="cnt"></span><span class="pn"><b>员工</b><small>点头像切换</small></span></div>
+  <label class="pi srch"><span class="av"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><input id="q" type="search" placeholder="搜索姓名" aria-label="搜索姓名"></label>
+  <div class="plist" id="pl"></div>
+  <button class="pi add" id="addE"><span class="av">＋</span><span class="pn"><b>添加员工</b></span></button>
+  <details class="arch" id="arch" hidden><summary>已移出名单</summary><div id="archL"></div></details>
+</aside>
 <div class="frame">
   <section class="pan pw">
-    <h1>美术设计<br>绩效考评表</h1>
+    <h1>美术设计绩效考评表</h1>
     <svg class="star"><use href="#star"/></svg>
     <p>在线打分 · 自评 30% ＋ Leader 70%</p>
-    <div class="note" id="loc" hidden>当前为本地模式：数据只保存在这台电脑的这个浏览器里，其他管理者看不到。</div>
     <div class="acct">
       <span class="st" id="st" aria-live="polite">连接中…</span>
       <button class="pbtn" id="li" hidden>输入密码编辑</button>
       <button class="pbtn l" id="lo" hidden>退出编辑</button>
     </div>
+    <div class="note" id="loc" hidden>当前为本地模式：数据只保存在这台电脑的这个浏览器里，其他管理者看不到。</div>
   </section>
-  <aside class="pan pb">
-    <h3>员工<span id="cnt"></span></h3>
-    <input id="q" type="search" placeholder="搜索姓名" aria-label="搜索姓名">
-    <div class="plist" id="pl"></div>
-    <button class="add" id="addE">＋ 添加员工</button>
-    <details class="arch" id="arch" hidden><summary>已移出名单</summary><div id="archL"></div></details>
-    <svg class="star"><use href="#star"/></svg>
-  </aside>
   <section class="pan pm">
     <div class="ctl">
       <h2 class="mon" id="monT">十一月</h2>
@@ -499,11 +509,11 @@ function tween(el,to){const from=tws.get(el);tws.set(el,to);if(from===undefined|
 let introL=true;
 function renderList(){
   const q=$('q').value.trim(), a=active(), done=a.filter(e=>revs[e.id]&&calc(norm(revs[e.id])).state===2).length;
-  $('cnt').textContent=a.length?`已评 ${done} / ${a.length}`:'';
+  $('cnt').textContent=a.length?`${done}/${a.length}`:'0';$('cnt').title=`本月已评 ${done} / ${a.length} 人`;
   $('pl').innerHTML=a.filter(e=>!q||e.name.includes(q)).map((e,ix)=>{
     const r=revs[e.id],c=r?calc(norm(r)):null,s=c?c.state:0;
-    return `<button class="pi" style="--i:${ix}" data-id="${esc(e.id)}" aria-current="${e.id===cur&&view==='sheet'}"><b>${esc(e.name)}</b><small><span class="dot ${['','p','d'][s]}"></span>${['待评','评分中','已评'][s]}${c&&s?' · <span class="n">'+fmt(c.total)+'</span>':''}</small></button>`}).join('');
-  if(introL&&a.length){introL=false;$('pl').classList.add('intro');setTimeout(()=>$('pl').classList.remove('intro'),1600)}
+    return `<button class="pi" style="--i:${ix}" data-id="${esc(e.id)}" title="${esc(e.name)}" aria-current="${e.id===cur&&view==='sheet'}"><span class="av">${esc([...e.name][0]||'?')}<span class="dot ${['','p','d'][s]}"></span></span><span class="pn"><b>${esc(e.name)}</b><small>${['待评','评分中','已评'][s]}${c&&s?' · '+fmt(c.total):''}</small></span></button>`}).join('');
+  if(introL&&a.length){introL=false;$('pl').classList.add('intro');setTimeout(()=>$('pl').classList.remove('intro'),2600)}
   const ar=emps.filter(e=>e.active===false);$('arch').hidden=!ar.length;
   $('archL').innerHTML=ar.map(e=>`<button data-re="${esc(e.id)}">恢复 ${esc(e.name)}</button>`).join('');
 }
