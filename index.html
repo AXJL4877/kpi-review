@@ -73,8 +73,11 @@ details.arch button{display:block;border:0;background:none;color:#fff;padding:4p
 /* main lime */
 .pm{grid-area:main;background:var(--lime);padding:22px}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 4px 18px}
-.mon{margin:0 10px 0 0;font:900 clamp(44px,5.6vw,84px)/.95 var(--zh);letter-spacing:-.02em;display:flex;align-items:flex-start;gap:8px}
-.mon small{font:800 18px/1 var(--num);font-stretch:125%;margin-top:8px}
+.mnav{display:flex;align-items:center;gap:12px;margin-right:6px}
+.mnav .cb{width:48px;height:48px;flex:none}
+.mon{margin:0;font:900 clamp(40px,4.8vw,68px)/.95 var(--zh);letter-spacing:-.02em;display:flex;align-items:flex-start;gap:6px;white-space:nowrap}
+.mon .n{font-stretch:115%}
+.mon small{font:800 17px/1 var(--num);font-stretch:120%;margin-top:6px}
 .grp{display:flex;background:#fff;border-radius:999px;padding:5px;gap:2px}
 .cb{width:58px;height:58px;border-radius:50%;background:#fff;border:0;display:grid;place-items:center;color:var(--k)}
 .cb:hover{background:var(--k);color:#fff}
@@ -136,7 +139,7 @@ details.rules ol{margin:0;padding:0 0 16px 1.2em;color:#4a4a45;font-size:14px;li
 .f input{width:74px;height:46px;border:0;border-radius:14px;background:#f0f0eb;text-align:center;font:800 18px var(--num);font-stretch:112%;color:var(--k)}
 .f.lead input{background:var(--lime);width:84px}
 .f.out b{display:grid;place-items:center;min-width:70px;height:46px;font:900 19px var(--num);font-stretch:118%;color:var(--k)}
-.sc em{font-style:normal;font-size:12px;color:var(--mut);font-weight:700;align-self:center;white-space:nowrap;width:52px;text-align:right}
+.sc em{font-style:normal;font-size:13px;font-weight:800;font-family:var(--num),var(--zh);background:var(--k);color:#fff;border-radius:999px;padding:0 12px;height:34px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-width:68px;align-self:flex-end;margin-bottom:6px;letter-spacing:.02em}
 .meter{position:absolute;left:4px;bottom:-1px;height:2px;width:0;background:var(--k);transition:width .5s cubic-bezier(.2,.7,.2,1)}
 .stf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding:12px 12px 12px 20px;background:var(--k);color:#fff;border-radius:18px}
 .stf span{font-size:13px;color:#bdbdb6;font-weight:600}
@@ -248,7 +251,7 @@ body{padding:8px 8px 92px}
 }
 @media(max-width:600px){
 .pan{border-radius:26px}.pm{padding:14px}.card{padding:18px 12px 24px;border-radius:22px}
-.mon{width:100%}.seg button{padding:0 16px}.xp button{height:48px;padding:0 14px;font-size:13px}.cb{width:48px;height:48px}
+.mnav{width:100%;justify-content:space-between}.seg button{padding:0 16px}.xp button{height:48px;padding:0 14px;font-size:13px}.cb{width:48px;height:48px}
 }
 </style>
 </head>
@@ -275,8 +278,11 @@ body{padding:8px 8px 92px}
   </section>
   <section class="pan pm">
     <div class="ctl">
-      <h2 class="mon" id="monT">十一月</h2>
-      <div class="grp"><button class="cb" id="pp" aria-label="上个月"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="cb" id="pn" aria-label="下个月"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <div class="mnav">
+        <button class="cb" id="pp" aria-label="上个月"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <h2 class="mon" id="monT"><span class="n">11</span>月<small>2026</small></h2>
+        <button class="cb" id="pn" aria-label="下个月"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
       <div class="grp seg" role="group" aria-label="视图"><button id="vS" aria-pressed="true">打分表</button><button id="vT" aria-pressed="false">本月汇总</button></div>
       <input id="pm" type="month" aria-label="跳到月份" hidden>
       <div class="xp">
@@ -329,8 +335,8 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const prevMonth=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 const periodText=p=>{const [y,m]=p.split('-').map(Number);const last=new Date(y,m,0).getDate();return `${y}/${m}/1-${y}/${m}/${last}`};
-const blank=(empId,period)=>({empId,period,reviewDate:'',self:Array(7).fill(null),leader:Array(7).fill(null),note:Array(7).fill(''),deptName:'阿康部门',deptDim:'工作配合',dept:Array(4).fill(null),deptNote:Array(4).fill(''),plus:{desc:'',self:null,leader:null},minus:{desc:'',self:null,leader:null},totNote:['','','',''],updatedBy:'',updatedAt:0});
-const norm=(r,empId,period)=>{const b=blank(empId,period);if(!r)return b;const o={...b,...r};o.plus={...b.plus,...(r.plus||{})};o.minus={...b.minus,...(r.minus||{})};for(const k of['self','leader','note','dept','deptNote','totNote'])o[k]=b[k].map((v,i)=>(r[k]&&r[k][i]!==undefined)?r[k][i]:v);return o};
+const blank=(empId,period)=>({empId,period,reviewDate:'',self:[...MAX],leader:Array(7).fill(null),note:Array(7).fill(''),deptName:'阿康部门',deptDim:'工作配合',dept:Array(4).fill(null),deptNote:Array(4).fill(''),plus:{desc:'',self:null,leader:null},minus:{desc:'',self:null,leader:null},totNote:['','','',''],updatedBy:'',updatedAt:0});
+const norm=(r,empId,period)=>{const b=blank(empId,period);if(!r)return b;const o={...b,...r};o.plus={...b.plus,...(r.plus||{})};o.minus={...b.minus,...(r.minus||{})};for(const k of['self','leader','note','dept','deptNote','totNote'])o[k]=b[k].map((v,i)=>(r[k]&&r[k][i]!==undefined)?r[k][i]:v);if(o.self.every(v=>v===null||v===''))o.self=[...MAX];return o};
 
 function calc(r){
   const f=ROWS.map((_,i)=>num(r.self[i])*0.3+num(r.leader[i])*0.7);
@@ -632,8 +638,7 @@ function watchPeriod(){
    ()=>setSt('读取失败，请刷新',true));
 }
 async function setPeriod(p){if(!p)return;if(dirty){clearTimeout(saveT);await flush()}period=p;$('pm').value=p;updMon();autoS=true;remember();watchPeriod();if($('sheet'))fillSheet()}
-const CNM=['一','二','三','四','五','六','七','八','九','十','十一','十二'];
-function updMon(){const [y,m]=period.split('-');$('monT').innerHTML=`${CNM[+m-1]}月<small>${y}</small>`}
+function updMon(){const [y,m]=period.split('-');$('monT').innerHTML=`<span class="n">${+m}</span>月<small>${y}</small>`}
 const shift=d=>{const [y,m]=period.split('-').map(Number);const t=new Date(y,m-1+d,1);setPeriod(t.getFullYear()+'-'+pad(t.getMonth()+1))};
 
 /* ---------- employees dialog ---------- */
